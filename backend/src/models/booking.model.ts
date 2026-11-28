@@ -1,5 +1,6 @@
 import { model, Schema, type Types } from "mongoose";
 import { LOCALES, type Locale } from "../shared/constants";
+import { type Answer, answerSchema } from "./form.model";
 
 export const BOOKING_STATUSES = [
   "confirmed",
@@ -16,6 +17,8 @@ export interface BookingDocument {
   start: Date;
   end: Date;
   status: BookingStatus;
+  answers: Answer[];
+  emailStatus: "pending" | "sent" | "failed" | "off";
   customer: { name: string; phone: string; email: string; locale: Locale };
   /** Copied at booking time so later edits do not change history. */
   snapshot: {
@@ -35,6 +38,12 @@ const bookingSchema = new Schema<BookingDocument>(
     start: { type: Date, required: true },
     end: { type: Date, required: true },
     status: { type: String, enum: BOOKING_STATUSES, default: "confirmed" },
+    answers: [answerSchema],
+    emailStatus: {
+      type: String,
+      enum: ["pending", "sent", "failed", "off"],
+      default: "pending",
+    },
     customer: {
       name: text,
       phone: text,

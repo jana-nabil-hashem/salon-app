@@ -15,6 +15,8 @@ const envSchema = z.object({
   GMAIL_USER: optional(z.email()),
   GMAIL_APP_PASSWORD: optional(z.string()),
   OWNER_EMAIL: optional(z.email()),
+  JWT_SECRET: z.string().min(32),
+  UPLOAD_DIR: z.string().default("public/uploads"),
 });
 
 export type Env = z.infer<typeof envSchema>;

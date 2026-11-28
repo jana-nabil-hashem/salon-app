@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
-import { BookingModel } from "../models/booking.model";
-import { ServiceModel } from "../models/service.model";
-import { SettingsModel } from "../models/settings.model";
-import { SlotLockModel } from "../models/slot-lock.model";
-import { StaffMemberModel } from "../models/staff-member.model";
+import "../models/admin.model";
+import "../models/booking.model";
+import "../models/content.model";
+import "../models/form.model";
+import "../models/service.model";
+import "../models/settings.model";
+import "../models/slot-lock.model";
+import "../models/staff-member.model";
 
 // User input reaches queries only after Zod validation has fixed its type.
 mongoose.set("strictQuery", true);
@@ -12,13 +15,7 @@ mongoose.set("strictQuery", true);
 export async function connectDatabase(uri: string): Promise<void> {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   await Promise.all(
-    [
-      ServiceModel,
-      StaffMemberModel,
-      SettingsModel,
-      BookingModel,
-      SlotLockModel,
-    ].map((model) => model.init()),
+    Object.values(mongoose.models).map((model) => model.init()),
   );
 }
 

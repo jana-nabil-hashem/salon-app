@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { connectDatabase } from "../src/db/connect";
 import { readSeedFile, seedSalon } from "../src/db/seed";
+import { seedContent } from "../src/db/seed-content";
 
 const dbPath = fileURLToPath(new URL("../.local-db", import.meta.url));
 mkdirSync(dbPath, { recursive: true });
@@ -20,6 +21,7 @@ await connectDatabase(process.env.MONGODB_URI);
 await seedSalon(
   await readSeedFile(new URL("../seed/salon.json", import.meta.url)),
 );
+await seedContent();
 
 const stop = async () => {
   await server.stop({ doCleanup: false });

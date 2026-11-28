@@ -42,6 +42,35 @@ transaction; a unique index prevents double booking.
 | `GET /availability?serviceId&staffId&date` | Free times |
 | `POST /bookings` | Create a booking (10 per hour per address) |
 
+## CMS backend
+
+Create the first admin yourself. The generated password is shown only once:
+
+```bash
+cd backend
+npm run admin:create -- you@example.com First Last
+```
+
+Add `--reset-password` to replace a forgotten password.
+
+All routes are under `/api/v1`.
+
+| Routes | Purpose |
+|---|---|
+| `POST /admin/auth/login`, `refresh`, `logout`, `GET me` | Sign-in (15-minute token, rotating cookie) |
+| `/admin/services`, `staff`, `pages`, `gallery`, `testimonials`, `faqs` | List, read, create, update, delete |
+| `/admin/media` | Upload (field `image`: JPG, PNG, WebP, 5 MB) and manage images |
+| `/admin/bookings`, `messages`, `settings`, `forms/:key` | Salon management |
+| `/admin/admins`, `roles` (super admin only), `activity` | Access |
+| `GET /site`, `pages`, `pages/:slug`, `services`, `team`, `gallery`, `testimonials`, `faqs`, `forms/:key` | Public content (`?lang=en` or `ar`) |
+| `POST /contact` | Contact form |
+
+Uploaded images are stored in `backend/public/uploads`. Git ignores them: back
+them up together with the database.
+
+Until the website renders extra form fields, do not make a new booking field
+required: website bookings would be rejected.
+
 ## Check
 
 Run in each folder: `npm run typecheck` and `npm run lint`. Backend:

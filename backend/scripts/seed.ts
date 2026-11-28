@@ -1,6 +1,7 @@
 // Imports services, team and hours into the database in MONGODB_URI.
 import { connectDatabase, disconnectDatabase } from "../src/db/connect";
 import { readSeedFile, seedSalon } from "../src/db/seed";
+import { seedContent } from "../src/db/seed-content";
 import { ServiceModel } from "../src/models/service.model";
 import { StaffMemberModel } from "../src/models/staff-member.model";
 
@@ -12,6 +13,7 @@ try {
   await seedSalon(
     await readSeedFile(new URL("../seed/salon.json", import.meta.url)),
   );
+  await seedContent();
   const [services, team] = await Promise.all([
     ServiceModel.countDocuments(),
     StaffMemberModel.countDocuments(),

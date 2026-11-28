@@ -4,31 +4,72 @@ import {
   ownerEmail,
 } from "../emails/booking-emails";
 import type { Mail, Mailer } from "../emails/mailer";
+import type { Answer } from "../models/form.model";
 import type { BookingConfirmation } from "../shared/booking";
 import { logger } from "../utils/logger";
 
-/** Emails the customer and owner. Never rejects: the booking is already saved. */
-export async function sendBookingEmails(
+export type EmailStatus = "sent" | "failed" | "off";
+
+const answerLines = (answers: readonly Answer[]): string =>
+  answers.map((a) => `\n${a.label}: ${a.value}`).join("");
+
+/** Sends every mail and reports the outcome. Never rejects. */
+async function deliver(
   mailer: Mailer | null,
-  ownerAddress: string | undefined,
-  booking: BookingConfirmation,
-  customer: CustomerDetails,
-): Promise<void> {
-  if (!mailer) return;
-
-  const mails: Mail[] = [
-    { to: customer.email, ...customerEmail(booking, customer) },
-  ];
-  if (ownerAddress) {
-    mails.push({ to: ownerAddress, ...ownerEmail(booking, customer) });
-  }
-
+  mails: Mail[],
+): Promise<EmailStatus> {
+  if (!mailer || !mails.length) return "off";
   const results = await Promise.allSettled(mails.map((mail) => mailer(mail)));
+  let status: EmailStatus = "sent";
   for (const result of results) {
     if (result.status === "rejected") {
       // Codes only: full mail errors can contain email addresses.
       const { code, responseCode } = Object(result.reason);
-      logger.error({ code, responseCode }, "Booking email failed");
+      logger.error({ code, responseCode }, "Email failed");
+      status = "failed";
     }
   }
+  return status;
+}
+
+/** Emails the customer and owner about a saved booking. */
+export function sendBookingEmails(
+  mailer: Mailer | null,
+  ownerAddress: string | undefined,
+  booking: BookingConfirmation,
+  customer: CustomerDetails,
+  answers: readonly Answer[] = [],
+): Promise<EmailStatus> {
+  const mails: Mail[] = [
+    { to: customer.email, ...customerEmail(booking, customer) },
+  ];
+  if (ownerAddress) {
+    const notice = ownerEmail(booking, customer);
+    mails.push({
+      to: ownerAddress,
+      subject: notice.subject,
+      text: notice.text + answerLines(answers),
+    });
+  }
+  return deliver(mailer, mails);
+}
+
+/** Tells the owner about a new contact message. */
+export function sendContactNotice(
+  mailer: Mailer | null,
+  ownerAddress: string | undefined,
+  contact: {
+    name: string;
+    email: string;
+    phone: string;
+    message: string;
+    answers: readonly Answer[];
+  },
+): Promise<EmailStatus> {
+  const { name, email, phone, message, answers } = contact;
+  const text = `Name: ${name}\nPhone: ${phone}\nEmail: ${email}\n\n${message}\n${answerLines(answers)}`;
+  const mails = ownerAddress
+    ? [{ to: ownerAddress, subject: `New message: ${name}`, text }]
+    : [];
+  return deliver(mailer, mails);
 }

@@ -1,6 +1,10 @@
 import type { Env } from "../config/env";
+import { checkAnswers } from "../content/form.service";
+import type { CustomerDetails } from "../emails/booking-emails";
 import type { Mailer } from "../emails/mailer";
+import { BookingModel } from "../models/booking.model";
 import { localize } from "../models/common";
+import type { Answer } from "../models/form.model";
 import { insertBooking } from "../repositories/booking.repository";
 import { findServiceStaff } from "../repositories/catalog.repository";
 import type {
@@ -11,6 +15,7 @@ import type {
 import type { Locale } from "../shared/constants";
 import { toSalonDay } from "../shared/format";
 import { AppError } from "../utils/app-error";
+import { logger } from "../utils/logger";
 import type { BookingInput } from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
 import { sendBookingEmails } from "./notification.service";
@@ -23,6 +28,46 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
   const slots = async (query: SlotQuery): Promise<Slot[]> => {
     const { starts } = await findAvailability(query);
     return starts.map((start) => ({ start: new Date(start).toISOString() }));
+  };
+
+  const notify = async (
+    id: string,
+    confirmation: BookingConfirmation,
+    customer: CustomerDetails,
+    answers: readonly Answer[],
+  ) => {
+    const emailStatus = await sendBookingEmails(
+      mailer,
+      env.OWNER_EMAIL,
+      confirmation,
+      customer,
+      answers,
+    );
+    await BookingModel.updateOne({ _id: id }, { emailStatus }).catch(
+      (error: unknown) =>
+        logger.error({ err: error }, "Email status not saved"),
+    );
+  };
+
+  /** Sends the emails of a saved booking again. */
+  const resend = async (id: string): Promise<void> => {
+    const saved = await BookingModel.findById(id).lean();
+    if (!saved || saved.status !== "confirmed") {
+      throw new AppError("Only a confirmed booking can be emailed", 409);
+    }
+    const { customer, snapshot } = saved;
+    await notify(
+      id,
+      {
+        serviceName: snapshot.serviceName,
+        staffName: snapshot.staffName,
+        price: snapshot.price,
+        durationMinutes: snapshot.durationMinutes,
+        start: saved.start.toISOString(),
+      },
+      customer,
+      saved.answers,
+    );
   };
 
   /** Re-checks the choice, saves it, then emails without delaying the reply. */
@@ -38,6 +83,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     }
 
     const { service } = found;
+    const answers = await checkAnswers("booking", input.answers);
     const { name, phone, email, locale } = input;
     const confirmation: BookingConfirmation = {
       serviceName: localize(service.name, locale),
@@ -48,7 +94,8 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     };
 
     // The transaction has the final say if two people pick one time.
-    await insertBooking({
+    const id = await insertBooking({
+      answers,
       service: service._id,
       staff: found.staff._id,
       start: new Date(start),
@@ -62,11 +109,11 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       },
     });
 
-    void sendBookingEmails(mailer, env.OWNER_EMAIL, confirmation, input);
+    void notify(id, confirmation, input, answers);
     return confirmation;
   };
 
-  return { staff, slots, book };
+  return { staff, slots, book, resend };
 }
 
 export type BookingService = ReturnType<typeof createBookingService>;

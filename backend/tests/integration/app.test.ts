@@ -8,6 +8,7 @@ const env = loadEnv({
   WEB_ORIGIN: "http://localhost:3000",
   DASHBOARD_ORIGIN: "http://localhost:5173",
   MONGODB_URI: "mongodb://unused",
+  JWT_SECRET: "test-secret-that-is-long-enough-123456",
 });
 const app = createApp(env);
 

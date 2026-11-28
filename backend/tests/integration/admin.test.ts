@@ -1,0 +1,386 @@
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import request from "supertest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { createSuperAdmin } from "../../src/admin/bootstrap";
+import { createApp } from "../../src/app";
+import { seedContent } from "../../src/db/seed-content";
+import type { Mail } from "../../src/emails/mailer";
+import {
+  AdminTypeModel,
+  RefreshTokenModel,
+} from "../../src/models/admin.model";
+import { BookingModel } from "../../src/models/booking.model";
+import { PageModel } from "../../src/models/content.model";
+import { ContactMessageModel } from "../../src/models/form.model";
+import { SlotLockModel } from "../../src/models/slot-lock.model";
+import { salonInstant } from "../../src/utils/slots";
+import {
+  nextWorkingDay,
+  resetSalon,
+  startTestDatabase,
+} from "../factories/database";
+import { testEnv } from "../factories/env";
+
+const LOGIN = { email: "owner@example.com", password: "a-long-test-password" };
+const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+
+let stop: () => Promise<void>;
+let uploads: string;
+let ids: { serviceId: string; staffId: string };
+
+beforeAll(async () => {
+  uploads = await mkdtemp(join(tmpdir(), "salon-uploads-"));
+  stop = await startTestDatabase();
+}, 600_000);
+afterAll(async () => {
+  await stop?.();
+  await rm(uploads, { recursive: true, force: true });
+});
+beforeEach(async () => {
+  ids = await resetSalon();
+  await seedContent();
+  await createSuperAdmin({ ...LOGIN, firstName: "Test", lastName: "Owner" });
+});
+
+const makeApp = () =>
+  createApp(
+    testEnv({ UPLOAD_DIR: uploads }),
+    vi.fn(async (_mail: Mail) => {}),
+  );
+
+async function signIn(app = makeApp(), login = LOGIN) {
+  const res = await request(app).post("/api/v1/admin/auth/login").send(login);
+  const cookie = String(res.headers["set-cookie"]?.[0] ?? "");
+  const token: string = res.body.data?.accessToken ?? "";
+  const as = (
+    method: "get" | "post" | "patch" | "put" | "delete",
+    url: string,
+  ) =>
+    request(app)
+      [method](`/api/v1/admin${url}`)
+      .set("Authorization", `Bearer ${token}`);
+  return { app, res, cookie, as };
+}
+
+describe("admin sign-in", () => {
+  it("should set a strict http-only cookie and hide the refresh token", async () => {
+    const { res, cookie } = await signIn();
+
+    expect(res.status).toBe(200);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(res.body.data).not.toHaveProperty("refreshToken");
+    expect(JSON.stringify(res.body)).not.toContain("passwordHash");
+    const stored = await RefreshTokenModel.findOne().lean();
+    expect(cookie).not.toContain(stored?.tokenHash);
+  });
+
+  it("should give the same error for a wrong password and unknown email", async () => {
+    const app = makeApp();
+    const wrong = await signIn(app, { ...LOGIN, password: "nope" });
+    const unknown = await signIn(app, { ...LOGIN, email: "x@example.com" });
+
+    expect(wrong.res.status).toBe(401);
+    expect(unknown.res.body).toEqual(wrong.res.body);
+  });
+
+  it("should let each refresh token work only once", async () => {
+    const { app, cookie } = await signIn();
+    const renew = () =>
+      request(app).post("/api/v1/admin/auth/refresh").set("Cookie", cookie);
+
+    expect((await renew()).status).toBe(200);
+    expect((await renew()).status).toBe(401);
+  });
+
+  it.each([
+    "/services",
+    "/bookings",
+    "/settings",
+    "/admins",
+    "/auth/me",
+  ])("should require sign-in for %s", async (url) => {
+    const res = await request(makeApp()).get(`/api/v1/admin${url}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("should limit repeated failed sign-ins", async () => {
+    const app = makeApp();
+    let last = 0;
+    for (let i = 0; i < 11; i++) {
+      last = (await signIn(app, { ...LOGIN, password: "nope" })).res.status;
+    }
+
+    expect(last).toBe(429);
+  });
+});
+
+describe("roles", () => {
+  it("should allow only what a role grants", async () => {
+    const owner = await signIn();
+    const role = await owner.as("post", "/roles").send({
+      name: "Reception",
+      privileges: [
+        {
+          resource: "services",
+          read: true,
+          write: false,
+          update: false,
+          delete: false,
+        },
+      ],
+    });
+    const staffLogin = {
+      email: "desk@example.com",
+      password: "another-long-password",
+    };
+    await owner.as("post", "/admins").send({
+      ...staffLogin,
+      firstName: "Front",
+      lastName: "Desk",
+      type: role.body.data._id,
+    });
+
+    const desk = await signIn(owner.app, staffLogin);
+
+    expect((await desk.as("get", "/services")).status).toBe(200);
+    expect((await desk.as("delete", `/services/${ids.serviceId}`)).status).toBe(
+      403,
+    );
+    expect((await desk.as("get", "/bookings")).status).toBe(403);
+    expect((await desk.as("get", "/admins")).status).toBe(403);
+  });
+
+  it("should not let the super role be edited", async () => {
+    const owner = await signIn();
+    const superRole = await AdminTypeModel.findOne({ isSuper: true }).orFail();
+
+    const res = await owner
+      .as("patch", `/roles/${superRole._id}`)
+      .send({ name: "Weaker" });
+
+    expect(res.status).toBe(409);
+  });
+});
+
+describe("images", () => {
+  it("should save a real image under a new name and serve it", async () => {
+    const owner = await signIn();
+
+    const res = await owner
+      .as("post", "/media")
+      .field("altEn", "Salon chair")
+      .attach("image", PNG, "../../evil name.png");
+
+    expect(res.status).toBe(201);
+    const { filename } = res.body.data;
+    expect(filename).toMatch(/^[a-f0-9-]{36}\.png$/);
+    const file = await request(owner.app).get(`/uploads/${filename}`);
+    expect(file.status).toBe(200);
+    expect(file.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+  });
+
+  it.each([
+    [
+      "a script renamed to an image",
+      Buffer.from("<script>alert(1)</script>"),
+      "a.png",
+    ],
+    ["an SVG", Buffer.from("<svg onload='x'/>"), "a.svg"],
+    [
+      "a file over 5 MB",
+      Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]),
+      "big.png",
+    ],
+  ])("should reject %s and store nothing", async (_label, content, name) => {
+    const before = (await readdir(uploads)).length;
+    const owner = await signIn();
+
+    const res = await owner.as("post", "/media").attach("image", content, name);
+
+    expect(res.status).toBe(422);
+    expect(await readdir(uploads)).toHaveLength(before);
+  });
+
+  it("should not delete an image that content uses", async () => {
+    const owner = await signIn();
+    const media = await owner
+      .as("post", "/media")
+      .attach("image", PNG, "a.png");
+    await owner
+      .as("patch", `/services/${ids.serviceId}`)
+      .send({ image: media.body.data.filename });
+
+    const res = await owner.as("delete", `/media/${media.body.data._id}`);
+
+    expect(res.status).toBe(409);
+  });
+});
+
+describe("content", () => {
+  it("should show CMS edits on the public API in both languages", async () => {
+    const owner = await signIn();
+    const home = await PageModel.findOne({ slug: "home" }).orFail();
+
+    const edit = await owner.as("patch", `/pages/${home._id}`).send({
+      sections: [
+        { type: "hero", title: { en: "New title", ar: "عنوان جديد" } },
+        { type: "cta", visible: false, title: { en: "Hidden" } },
+      ],
+    });
+    const arabic = await request(owner.app).get("/api/v1/pages/home?lang=ar");
+
+    expect(edit.status).toBe(200);
+    expect(arabic.body.data.sections).toHaveLength(1);
+    expect(arabic.body.data.sections[0].title).toBe("عنوان جديد");
+  });
+
+  it("should hide drafts from the public", async () => {
+    const res = await request(makeApp()).get("/api/v1/pages/privacy");
+
+    expect(res.status).toBe(404);
+  });
+
+  it.each([
+    ["unknown fields", { isDeleted: true }],
+    [
+      "a script link",
+      { sections: [{ type: "cta", buttonHref: "javascript:alert(1)" }] },
+    ],
+    [
+      "an image that was never uploaded",
+      { sections: [{ type: "hero", image: "abc.png" }] },
+    ],
+  ])("should reject %s", async (_label, body) => {
+    const owner = await signIn();
+    const home = await PageModel.findOne({ slug: "home" }).orFail();
+
+    const res = await owner.as("patch", `/pages/${home._id}`).send(body);
+
+    expect(res.status).toBe(422);
+  });
+
+  it("should keep the home page", async () => {
+    const owner = await signIn();
+    const home = await PageModel.findOne({ slug: "home" }).orFail();
+
+    expect((await owner.as("delete", `/pages/${home._id}`)).status).toBe(409);
+  });
+
+  it("should create, search and soft delete a service", async () => {
+    const owner = await signIn();
+    const created = await owner.as("post", "/services").send({
+      slug: "brow-shaping",
+      name: { en: "Brow shaping" },
+      durationMinutes: 20,
+      price: 8,
+    });
+
+    const found = await owner.as("get", "/services?term=brow");
+    await owner.as("delete", `/services/${created.body.data._id}`);
+    const gone = await owner.as("get", "/services?term=brow");
+
+    expect(found.body.meta.total).toBe(1);
+    expect(gone.body.meta.total).toBe(0);
+    const log = await owner.as("get", "/activity");
+    expect(log.body.meta.total).toBe(2);
+  });
+});
+
+describe("editable forms and bookings", () => {
+  const fields = [
+    {
+      key: "hair_length",
+      type: "select",
+      label: { en: "Hair length", ar: "طول الشعر" },
+      required: true,
+      visible: true,
+      options: [{ value: "long", label: { en: "Long", ar: "طويل" } }],
+    },
+  ];
+  const start = new Date(salonInstant(nextWorkingDay(), 600)).toISOString();
+  const booking = () => ({
+    ...ids,
+    start,
+    name: "Test Customer",
+    phone: "70000000",
+    email: "customer@example.com",
+  });
+
+  it("should publish a new field, require it and store the answer", async () => {
+    const owner = await signIn();
+    await owner.as("put", "/forms/booking").send({ fields });
+    const form = await request(owner.app).get("/api/v1/forms/booking?lang=ar");
+    const send = (answers: object) =>
+      request(owner.app)
+        .post("/api/v1/bookings")
+        .send({ ...booking(), answers });
+
+    const missing = await send({});
+    const invalid = await send({ hair_length: "purple" });
+    const saved = await send({ hair_length: "long" });
+
+    expect(form.body.data.fields[0].label).toBe("طول الشعر");
+    expect(missing.body.errors).toEqual([
+      { field: "answers.hair_length", message: "required" },
+    ]);
+    expect(invalid.status).toBe(422);
+    expect(saved.status).toBe(201);
+    const stored = await BookingModel.findOne().lean();
+    expect(stored?.answers).toMatchObject([
+      { label: "Hair length", value: "Long" },
+    ]);
+  });
+
+  it("should free the time when a booking is cancelled, only once", async () => {
+    const owner = await signIn();
+    await request(owner.app).post("/api/v1/bookings").send(booking());
+    const saved = await BookingModel.findOne().orFail();
+    const cancel = () =>
+      owner.as("patch", `/bookings/${saved._id}`).send({ status: "cancelled" });
+
+    expect((await cancel()).status).toBe(200);
+    expect(await SlotLockModel.countDocuments()).toBe(0);
+    expect((await cancel()).status).toBe(409);
+    const again = await request(owner.app)
+      .post("/api/v1/bookings")
+      .send(booking());
+    expect(again.status).toBe(201);
+  });
+
+  it("should not delete a service with an upcoming booking", async () => {
+    const owner = await signIn();
+    await request(owner.app).post("/api/v1/bookings").send(booking());
+
+    const res = await owner.as("delete", `/services/${ids.serviceId}`);
+
+    expect(res.status).toBe(409);
+  });
+
+  it("should save a contact message and show it in the inbox", async () => {
+    const owner = await signIn();
+
+    const sent = await request(owner.app).post("/api/v1/contact").send({
+      name: "Test Visitor",
+      phone: "70000000",
+      email: "visitor@example.com",
+      message: "Do you open on Saturday?",
+    });
+    const inbox = await owner.as("get", "/messages");
+
+    expect(sent.status).toBe(201);
+    expect(inbox.body.data[0]).toMatchObject({ status: "new" });
+    expect(await ContactMessageModel.countDocuments()).toBe(1);
+  });
+});

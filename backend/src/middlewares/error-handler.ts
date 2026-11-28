@@ -16,6 +16,12 @@ function toClientError(error: unknown): AppError | null {
       return new AppError("Request body is too large", 413);
     if (error.status === 400) return new AppError("Invalid request body", 400);
   }
+  if (error instanceof Error && error.name === "MulterError") {
+    return new AppError("The image must be one file up to 5 MB", 422);
+  }
+  if (error instanceof Error && error.name === "ValidationError") {
+    return new AppError("Validation error", 422);
+  }
   return null;
 }
 

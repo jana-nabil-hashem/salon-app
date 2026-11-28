@@ -51,7 +51,7 @@ const isDuplicateKey = (error: unknown): boolean =>
  * Throws a 409 AppError if any part of that time is already reserved.
  */
 export async function insertBooking(
-  booking: Omit<BookingDocument, "_id" | "status">,
+  booking: Omit<BookingDocument, "_id" | "status" | "emailStatus">,
 ): Promise<string> {
   const id = new mongoose.Types.ObjectId();
   const locks = segmentsFor(

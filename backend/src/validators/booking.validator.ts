@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { answersSchema } from "../content/form.service";
 import {
   BOOKING_WINDOW_DAYS,
   DEFAULT_LOCALE,
@@ -28,6 +29,7 @@ export const availabilitySchema = z.object({
 });
 
 export const bookingSchema = customerSchema.extend({
+  answers: answersSchema,
   serviceId: id,
   staffId: id,
   start: z
