@@ -52,8 +52,9 @@ const publishable = {
 export const serviceSchema = z.strictObject({
   slug,
   name: title,
-  description: paragraph.optional(),
-  category: title.optional(),
+  // null removes a saved value.
+  description: paragraph.nullable().optional(),
+  category: title.nullable().optional(),
   durationMinutes: z.number().int().min(5).max(600).multipleOf(5),
   price: z.number().min(0).max(100_000),
   image: image.optional(),
@@ -63,8 +64,8 @@ export const serviceSchema = z.strictObject({
 
 export const staffSchema = z.strictObject({
   name: title,
-  role: title.optional(),
-  bio: paragraph.optional(),
+  role: title.nullable().optional(),
+  bio: paragraph.nullable().optional(),
   image: image.optional(),
   services: z.array(objectId).max(200),
   weeklyHours: week,

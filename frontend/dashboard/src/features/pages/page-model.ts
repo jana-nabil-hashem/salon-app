@@ -1,14 +1,11 @@
 import { z } from "zod";
 
 // What the API returns. Missing texts become "" so every input is controlled.
-const text = z
-  .object({ en: z.string().default(""), ar: z.string().default("") })
-  .nullish()
-  .transform((value) => value ?? { en: "", ar: "" });
-const optional = z
-  .string()
-  .nullish()
-  .transform((value) => value ?? "");
+import {
+  optionalString as optional,
+  pack,
+  localized as text,
+} from "@/lib/localized";
 
 export const SECTION_LABELS = {
   hero: "Main banner",
@@ -86,14 +83,6 @@ export type Localized = SectionDraft["title"];
 
 export const newSection = (type: SectionType): SectionDraft =>
   sectionSchema.parse({ type });
-
-/** Empty text is left out; Arabic alone is an error the user must fix. */
-function pack(value: Localized, where: string) {
-  const en = value.en.trim();
-  const ar = value.ar.trim();
-  if (!en && ar) throw new Error(`${where}: add the English text too.`);
-  return en ? { en, ...(ar && { ar }) } : undefined;
-}
 
 function packSection(section: SectionDraft, index: number) {
   const where = `Section ${index + 1} (${SECTION_LABELS[section.type]})`;

@@ -1,7 +1,7 @@
 import { useFormikContext } from "formik";
+import { LocalizedField } from "@/components/form/localized-field";
 import { INPUT, OUTLINE, QUIET } from "@/components/ui/kit";
 import { ImagePicker } from "@/features/media/image-picker";
-import { LocalizedField } from "./localized-field";
 import {
   type PageDraft,
   type SectionDraft,

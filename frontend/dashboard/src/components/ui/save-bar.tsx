@@ -8,9 +8,10 @@ interface SaveBarProps {
   readonly saved: boolean;
   readonly error: unknown;
   /** English and Arabic website addresses. */
-  readonly preview: readonly string[] | undefined;
-  /** Throws a readable error if the page cannot be saved yet. */
+  readonly preview?: readonly string[] | undefined;
+  /** Throws a readable error if the form cannot be saved yet. */
   readonly check: () => unknown;
+  readonly savedText?: string;
 }
 
 function problemOf(check: () => unknown): string | null {
@@ -18,7 +19,7 @@ function problemOf(check: () => unknown): string | null {
     check();
     return null;
   } catch (error) {
-    return error instanceof Error ? error.message : "Check the page.";
+    return error instanceof Error ? error.message : "Check the form.";
   }
 }
 
@@ -41,17 +42,15 @@ export function SaveBar(props: SaveBarProps) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  const idle = dirty ? "You have unsaved changes." : "No changes.";
+
   return (
     <div className="sticky bottom-0 z-10 grid gap-2 rounded-t-3xl border border-sand bg-cream/95 p-3 shadow-lg backdrop-blur">
       {problem && <ErrorNote error={new Error(problem)} />}
       {!problem && Boolean(error) && <ErrorNote error={error} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <output className="text-sm">
-          {saved
-            ? "Saved. The website updates within about a minute (reload twice)."
-            : dirty
-              ? "You have unsaved changes."
-              : "No changes."}
+          {saved ? (props.savedText ?? "Saved.") : idle}
         </output>
         <div className="flex flex-wrap gap-2">
           {preview?.map((url, index) => (

@@ -1,5 +1,6 @@
 import { Form, Formik } from "formik";
 import { Link, useParams } from "react-router";
+import { LocalizedField } from "@/components/form/localized-field";
 import {
   CARD,
   ErrorNote,
@@ -7,11 +8,10 @@ import {
   PageTitle,
   QUIET,
 } from "@/components/ui/kit";
+import { SaveBar } from "@/components/ui/save-bar";
 import { config } from "@/lib/config";
-import { LocalizedField } from "./localized-field";
 import { type PageDraft, toPayload } from "./page-model";
 import { usePage, useSavePage } from "./pages-api";
-import { SaveBar } from "./save-bar";
 import { SectionList } from "./section-list";
 
 /** Pages the website can show today, and their address. */
@@ -81,6 +81,7 @@ function Editor({ page }: { readonly page: PageDraft }) {
                   ]
             }
             check={() => toPayload(values)}
+            savedText="Saved. The website updates within about a minute (reload twice)."
           />
         </Form>
       )}

@@ -291,6 +291,26 @@ describe("content", () => {
     expect((await owner.as("delete", `/pages/${home._id}`)).status).toBe(409);
   });
 
+  it("should accept null to leave out or remove optional texts", async () => {
+    const owner = await signIn();
+    const created = await owner.as("post", "/staff").send({
+      name: { en: "Nour" },
+      role: { en: "Stylist" },
+      bio: null,
+      services: [ids.serviceId],
+      weeklyHours: [{ day: 1, opens: "09:00", closes: "17:00" }],
+    });
+
+    const cleared = await owner
+      .as("patch", `/staff/${created.body.data?._id}`)
+      .send({ role: null });
+
+    expect(created.status).toBe(201);
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.data).not.toHaveProperty("role");
+    expect(cleared.body.data).not.toHaveProperty("bio");
+  });
+
   it("should create, search and soft delete a service", async () => {
     const owner = await signIn();
     const created = await owner.as("post", "/services").send({

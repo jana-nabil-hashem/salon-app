@@ -5,17 +5,25 @@ import { NotFoundState, PendingPage, RouteError } from "@/components/ui/states";
 import { PAGES } from "@/constants/pages";
 import { LoginPage } from "@/features/auth/login-page";
 import { RequireAuth } from "@/features/auth/require-auth";
-import { ServicesPage, TeamPage } from "@/features/catalog/catalog-pages";
+import { BookingsPage } from "@/features/bookings/bookings-page";
+import { NewBookingPage } from "@/features/bookings/new-booking-page";
+import { HoursPage } from "@/features/hours/hours-page";
 import { MediaPage } from "@/features/media/media-page";
+import { OverviewPage } from "@/features/overview/overview-page";
 import { PageEditor } from "@/features/pages/page-editor";
 import { PagesList } from "@/features/pages/pages-list";
+import { ServiceEditor, ServicesList } from "@/features/services/service-pages";
+import { StaffEditor, TeamList } from "@/features/team/team-pages";
 
 // Pages already connected to the backend; the rest show what is planned.
 const CONNECTED: Partial<Record<string, ReactNode>> = {
   "/pages": <PagesList />,
   "/media": <MediaPage />,
-  "/services": <ServicesPage />,
-  "/team": <TeamPage />,
+  "/": <OverviewPage />,
+  "/bookings": <BookingsPage />,
+  "/services": <ServicesList />,
+  "/team": <TeamList />,
+  "/hours": <HoursPage />,
 };
 
 export const router = createBrowserRouter([
@@ -36,6 +44,9 @@ export const router = createBrowserRouter([
         ),
       })),
       { path: "/pages/:id", element: <PageEditor /> },
+      { path: "/bookings/new", element: <NewBookingPage /> },
+      { path: "/services/:id", element: <ServiceEditor /> },
+      { path: "/team/:id", element: <StaffEditor /> },
       { path: "*", element: <NotFoundState /> },
     ],
   },

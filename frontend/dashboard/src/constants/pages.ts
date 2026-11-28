@@ -38,7 +38,7 @@ export const PAGES = [
   {
     path: "/settings",
     title: "Settings",
-    plan: "Salon details, cancellation cutoff, reminders and email status.",
+    plan: "Salon contact details, social links, admins and roles.",
   },
 ] as const;
 
