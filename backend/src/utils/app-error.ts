@@ -1,4 +1,4 @@
-import type { FieldError } from "@salon/shared";
+import type { FieldError } from "../shared";
 
 /** An expected error whose message is safe to send to the client. */
 export class AppError extends Error {

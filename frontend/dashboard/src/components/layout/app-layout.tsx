@@ -57,7 +57,7 @@ export function AppLayout() {
 
         <main id="main-content" className="mx-auto max-w-5xl p-4 md:p-8">
           <p className="mb-6 rounded-2xl bg-blush p-4 text-sm text-rose-deep">
-            Preview: no login or live data yet. Do not deploy this version.
+            Preview: no login or editing yet. Do not deploy this version.
           </p>
           <Outlet />
         </main>

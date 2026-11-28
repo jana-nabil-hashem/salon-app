@@ -1,5 +1,5 @@
-import type { ApiFailure } from "@salon/shared";
 import type { ErrorRequestHandler, RequestHandler } from "express";
+import type { ApiFailure } from "../shared";
 import { AppError } from "../utils/app-error";
 import { logger } from "../utils/logger";
 

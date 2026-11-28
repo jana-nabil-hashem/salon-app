@@ -1,5 +1,5 @@
-import type { ApiSuccess } from "@salon/shared";
 import { Router } from "express";
+import type { ApiSuccess } from "../shared";
 
 export const healthRouter = Router();
 

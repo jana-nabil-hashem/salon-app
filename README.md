@@ -1,36 +1,44 @@
 # Salon Jana
 
-Salon booking app. A rebuild is in progress: the original app in `src/` still handles real bookings.
+Salon booking app. A rebuild is in progress: `frontend/legacy/` still handles real bookings.
 
-## Folders
+```
+backend/            API (Express + TypeScript)        http://localhost:4000
+  src/              code, including src/shared (validation, formatting)
+  supabase/         database scripts
+frontend/
+  website/          public website (Next.js, EN + AR)  http://localhost:3001
+  dashboard/        admin dashboard (React, preview)   http://localhost:5173
+  shared/           design colours and API types used by both
+  legacy/           original app with booking          http://localhost:3000
+```
 
-| Folder | What it is | Local address |
-|---|---|---|
-| `src/` | Original app, kept until the rebuild replaces it | http://localhost:3000 |
-| `frontend/web/` | New public website (Next.js, English and Arabic) | http://localhost:3001 |
-| `frontend/dashboard/` | New admin dashboard (React, preview only) | http://localhost:5173 |
-| `backend/` | New API (Express) | http://localhost:4000/api/v1/health |
-| `shared/` | Code and design tokens used by the new apps | |
-| `supabase/` | Database scripts | |
+The website and dashboard read services and team from the backend.
+Booking still runs in the legacy app.
 
 ## Run
 
-Requires Node 22 or later (required by the Supabase library).
+Use Node 22 or later (the Supabase library in the legacy app requires it).
+Open two terminals:
 
 ```bash
-npm install
-cp backend/.env.example backend/.env   # first time only
-npm run dev:all                        # everything
+cd backend
+npm install      # first time
+npm run dev
 ```
 
-Or one at a time: `npm run dev` (original app), `npm run dev:web`, `npm run dev:dashboard`, `npm run dev:api`.
+```bash
+cd frontend
+npm install      # first time
+npm run dev      # legacy app, website and dashboard
+```
+
+Settings: `backend/.env` (see `backend/.env.example`) and
+`frontend/legacy/.env.local`. Never commit either.
 
 ## Check
 
 ```bash
-npm run typecheck
-npm run test
-npm run lint:new
-npm run build:new   # website and dashboard
-npm run build       # original app
+cd backend  && npm run typecheck && npm run test && npm run lint
+cd frontend && npm run typecheck && npm run lint && npm run build && npm run build:legacy
 ```

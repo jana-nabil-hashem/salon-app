@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// An empty line in .env ("KEY=") counts as not set.
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => value || undefined, schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -7,6 +11,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   WEB_ORIGIN: z.url(),
   DASHBOARD_ORIGIN: z.url(),
+  SUPABASE_URL: optional(z.url()),
+  SUPABASE_KEY: optional(z.string()),
 });
 
 export type Env = z.infer<typeof envSchema>;
