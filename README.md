@@ -6,7 +6,7 @@ Salon booking app with MongoDB. Three independent apps, each with its own packag
 |---|---|---|
 | `backend/` | API (Express, TypeScript, MongoDB) | http://localhost:4000 |
 | `frontend/website/` | Public website (Next.js, English and Arabic) | http://localhost:3001 |
-| `frontend/dashboard/` | CMS (React): sign-in; editing screens not built yet | http://localhost:5173 |
+| `frontend/dashboard/` | CMS (React): sign-in, image library and page editor | http://localhost:5173 |
 
 ## First run with MongoDB Atlas
 
@@ -51,6 +51,8 @@ If `ADMIN_PASSWORD` is empty it generates one and writes both into
 password in a password manager you can delete the `ADMIN_PASSWORD` line.
 
 The website home and About pages come from the CMS pages `home` and `about`.
+Edit them under **Website pages** and manage pictures under **Images**. The
+website refreshes about every 30 seconds (reload twice).
 Starter photos are stock images (see `backend/seed/images/CREDITS.md`).
 
 ## CMS backend

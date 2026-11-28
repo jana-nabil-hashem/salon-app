@@ -38,6 +38,18 @@ export function conflictOnDuplicate(error: unknown): never {
   throw error;
 }
 
+/** Turns fields sent as null into removals, so no null is ever stored. */
+function toUpdate(input: object) {
+  const entries = Object.entries(input);
+  const removed = entries.filter(([, value]) => value === null);
+  return {
+    $set: Object.fromEntries(entries.filter(([, value]) => value !== null)),
+    ...(removed.length && {
+      $unset: Object.fromEntries(removed.map(([key]) => [key, 1])),
+    }),
+  };
+}
+
 /** List, read, create, update and soft-delete routes for one CMS resource. */
 export function crudRouter(options: CrudOptions): Router {
   const { model, resource, schema } = options;
@@ -77,7 +89,10 @@ export function crudRouter(options: CrudOptions): Router {
   router.post("/", async (req, res) => {
     const input = validate(schema, req.body);
     await assertMediaExists(input);
-    const created = await model.create(input).catch(conflictOnDuplicate);
+    const filled = Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== null),
+    );
+    const created = await model.create(filled).catch(conflictOnDuplicate);
     await logActivity(req, res, resource, String(created._id));
     res.status(201).json({ success: true, data: created });
   });
@@ -87,7 +102,7 @@ export function crudRouter(options: CrudOptions): Router {
     const input = validate(schema.partial(), req.body);
     await assertMediaExists(input);
     const data = await model
-      .findOneAndUpdate({ _id: id, isDeleted: false }, input, {
+      .findOneAndUpdate({ _id: id, isDeleted: false }, toUpdate(input), {
         new: true,
         runValidators: true,
       })

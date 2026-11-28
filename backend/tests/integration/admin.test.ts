@@ -246,6 +246,19 @@ describe("content", () => {
     expect(arabic.body.data.sections[0].title).toBe("عنوان جديد");
   });
 
+  it("should remove a search title sent as null", async () => {
+    const owner = await signIn();
+    const home = await PageModel.findOne({ slug: "home" }).orFail();
+    const url = `/pages/${home._id}`;
+    await owner.as("patch", url).send({ seoTitle: { en: "Search me" } });
+
+    const res = await owner.as("patch", url).send({ seoTitle: null });
+    const page = await request(owner.app).get("/api/v1/pages/home");
+
+    expect(res.status).toBe(200);
+    expect(page.body.data).not.toHaveProperty("seoTitle");
+  });
+
   it("should hide drafts from the public", async () => {
     const res = await request(makeApp()).get("/api/v1/pages/privacy");
 

@@ -104,8 +104,9 @@ export const pageSchema = z.strictObject({
   title,
   sections: z.array(section).max(30),
   showInNavigation: z.boolean().optional(),
-  seoTitle: title.optional(),
-  seoDescription: title.optional(),
+  // null removes a saved value.
+  seoTitle: title.nullable().optional(),
+  seoDescription: title.nullable().optional(),
   ...publishable,
 });
 

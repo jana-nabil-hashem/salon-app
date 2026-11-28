@@ -6,9 +6,14 @@ import { PAGES } from "@/constants/pages";
 import { LoginPage } from "@/features/auth/login-page";
 import { RequireAuth } from "@/features/auth/require-auth";
 import { ServicesPage, TeamPage } from "@/features/catalog/catalog-pages";
+import { MediaPage } from "@/features/media/media-page";
+import { PageEditor } from "@/features/pages/page-editor";
+import { PagesList } from "@/features/pages/pages-list";
 
 // Pages already connected to the backend; the rest show what is planned.
 const CONNECTED: Partial<Record<string, ReactNode>> = {
+  "/pages": <PagesList />,
+  "/media": <MediaPage />,
   "/services": <ServicesPage />,
   "/team": <TeamPage />,
 };
@@ -30,6 +35,7 @@ export const router = createBrowserRouter([
           <PendingPage key={page.path} page={page} />
         ),
       })),
+      { path: "/pages/:id", element: <PageEditor /> },
       { path: "*", element: <NotFoundState /> },
     ],
   },

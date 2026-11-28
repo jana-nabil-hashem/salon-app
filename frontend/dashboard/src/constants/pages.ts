@@ -6,6 +6,16 @@ export const PAGES = [
     plan: "Today's and upcoming bookings, cancellations and simple charts.",
   },
   {
+    path: "/pages",
+    title: "Website pages",
+    plan: "Edit the website's pages and sections.",
+  },
+  {
+    path: "/media",
+    title: "Images",
+    plan: "Upload and manage images.",
+  },
+  {
     path: "/bookings",
     title: "Bookings",
     plan: "Calendar and list, search, filters, walk-ins, reschedule and cancel.",

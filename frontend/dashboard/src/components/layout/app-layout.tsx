@@ -57,12 +57,8 @@ export function AppLayout() {
         </dialog>
 
         <main id="main-content" className="mx-auto max-w-5xl p-4 md:p-8">
-          <div className="mb-6 flex flex-col gap-4">
+          <div className="mb-6">
             <AccountMenu />
-            <p className="rounded-2xl bg-blush p-4 text-sm text-rose-deep">
-              Editing screens are not built yet. Services and Team are
-              read-only.
-            </p>
           </div>
           <Outlet />
         </main>

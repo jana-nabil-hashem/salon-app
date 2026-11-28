@@ -25,7 +25,9 @@ export function CatalogView<T>({
   return (
     <div className="animate-rise">
       <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
-      <p className="mt-1 text-sm text-ink-soft">Read-only for now.</p>
+      <p className="mt-1 text-sm text-ink-soft">
+        Read-only for now. Editing for this page comes next.
+      </p>
       <div className="mt-6">
         {query.isPending ? (
           <output className="block animate-pulse rounded-3xl bg-sand p-8">
