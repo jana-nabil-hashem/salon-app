@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "../../../../shared/src/theme.css";
+
+@theme inline {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html[lang="ar"] {
+  --font-body: var(--font-arabic);
+  --font-heading: var(--font-arabic);
+}
+
+html[lang="en"] {
+  --font-body: var(--font-latin);
+  --font-heading: var(--font-latin-display);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 400ms ease-out both;
+}
+
+/* Scroll reveal as an enhancement: content stays visible where unsupported. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}

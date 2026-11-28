@@ -8,10 +8,14 @@
     "start": "next start",
     "lint": "biome check",
     "format": "biome format --write",
-    "dev:all": "concurrently -n web,api \"npm run dev\" \"npm run dev -w @salon/backend\"",
+    "dev:all": "concurrently -n old,web,dash,api \"npm run dev\" \"npm run dev:web\" \"npm run dev:dashboard\" \"npm run dev:api\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "lint:new": "biome check shared backend"
+    "lint:new": "biome check shared backend frontend",
+    "dev:web": "npm run dev -w @salon/web",
+    "dev:dashboard": "npm run dev -w @salon/dashboard",
+    "dev:api": "npm run dev -w @salon/backend",
+    "build:new": "npm run build -w @salon/web -w @salon/dashboard"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -30,7 +34,9 @@
   },
   "workspaces": [
     "shared",
-    "backend"
+    "backend",
+    "frontend/web",
+    "frontend/dashboard"
   ],
   "engines": {
     "node": ">=20.19"

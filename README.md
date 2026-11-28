@@ -1,37 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Salon Jana
 
-## Getting Started
+Salon booking app. A rebuild is in progress: the original app in `src/` still handles real bookings.
 
-First, run the development server:
+## Folders
+
+| Folder | What it is | Local address |
+|---|---|---|
+| `src/` | Original app, kept until the rebuild replaces it | http://localhost:3000 |
+| `frontend/web/` | New public website (Next.js, English and Arabic) | http://localhost:3001 |
+| `frontend/dashboard/` | New admin dashboard (React, preview only) | http://localhost:5173 |
+| `backend/` | New API (Express) | http://localhost:4000/api/v1/health |
+| `shared/` | Code and design tokens used by the new apps | |
+| `supabase/` | Database scripts | |
+
+## Run
+
+Requires Node 22 or later (required by the Supabase library).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp backend/.env.example backend/.env   # first time only
+npm run dev:all                        # everything
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or one at a time: `npm run dev` (original app), `npm run dev:web`, `npm run dev:dashboard`, `npm run dev:api`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Check
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-Salon booking app
+```bash
+npm run typecheck
+npm run test
+npm run lint:new
+npm run build:new   # website and dashboard
+npm run build       # original app
+```
