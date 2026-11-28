@@ -1,0 +1,52 @@
+import { z } from "zod";
+import { BOOKING_WINDOW_DAYS } from "../shared/constants";
+import { upcomingSalonDays } from "../shared/format";
+import { customerSchema } from "../shared/schemas";
+import { AppError } from "../utils/app-error";
+
+const id = z.coerce.number().int().positive();
+
+export const serviceParamsSchema = z.object({ serviceId: id });
+
+export const availabilitySchema = z.object({
+  serviceId: id,
+  staffId: id,
+  date: z.iso
+    .date()
+    .refine(
+      (day) => upcomingSalonDays(BOOKING_WINDOW_DAYS).includes(day),
+      "date_out_of_range",
+    ),
+});
+
+export const bookingSchema = customerSchema.extend({
+  serviceId: id,
+  staffId: id,
+  start: z
+    .string()
+    .max(40)
+    .refine((value) => !Number.isNaN(Date.parse(value)), "start_invalid"),
+  // Honeypot: people never see this field, so it must stay empty.
+  website: z.string().max(0).optional(),
+});
+
+export type BookingInput = z.output<typeof bookingSchema>;
+
+/** Returns the validated input, or throws a 422 AppError listing invalid fields. */
+export function validate<T extends z.ZodType>(
+  schema: T,
+  input: unknown,
+): z.output<T> {
+  const result = schema.safeParse(input ?? {});
+  if (!result.success) {
+    throw new AppError(
+      "Validation error",
+      422,
+      result.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    );
+  }
+  return result.data;
+}

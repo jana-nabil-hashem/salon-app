@@ -13,6 +13,9 @@ const envSchema = z.object({
   DASHBOARD_ORIGIN: z.url(),
   SUPABASE_URL: optional(z.url()),
   SUPABASE_KEY: optional(z.string()),
+  GMAIL_USER: optional(z.email()),
+  GMAIL_APP_PASSWORD: optional(z.string()),
+  OWNER_EMAIL: optional(z.email()),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Catalog } from "../shared/catalog";
 import { AppError } from "../utils/app-error";
 import { logger } from "../utils/logger";
+import { type SupabaseConfig, selectRows } from "./supabase-client";
 
 const serviceRows = z.array(
   z.object({
@@ -16,24 +17,6 @@ const serviceRows = z.array(
 const staffRows = z.array(
   z.object({ id: z.number(), name: z.string(), role: z.string().nullable() }),
 );
-
-export interface SupabaseConfig {
-  readonly url: string;
-  readonly key: string;
-}
-
-async function selectRows<T>(
-  config: SupabaseConfig,
-  path: string,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const response = await fetch(new URL(`/rest/v1/${path}`, config.url), {
-    headers: { apikey: config.key },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error(`Database responded ${response.status}`);
-  return schema.parse(await response.json());
-}
 
 /** Reads public services and active staff; throws a 502 AppError if the database fails. */
 export async function readCatalog(config: SupabaseConfig): Promise<Catalog> {

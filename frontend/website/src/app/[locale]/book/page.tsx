@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { buttonStyles } from "@/components/ui/button-styles";
-import { Link } from "@/i18n/navigation";
+import { BookingFlow } from "@/components/booking/booking-flow";
+import { config } from "@/lib/config";
 import { type LocaleParams, resolveLocale } from "@/lib/locale";
 import { pageMetadata } from "@/lib/seo";
+import { getCatalog } from "@/services/catalog";
 
 export async function generateMetadata({
   params,
@@ -14,25 +15,42 @@ export async function generateMetadata({
   return pageMetadata({
     locale,
     path: "/book",
-    title: `${t("book.title")} | ${t("common.brand")}`,
+    title: `${t("booking.title")} | ${t("common.brand")}`,
     description: t("meta.description"),
     siteName: t("common.brand"),
     index: false,
   });
 }
 
-// TODO: replace with the booking flow once the booking API exists.
-export default async function BookPage({ params }: LocaleParams) {
+interface BookPageProps extends LocaleParams {
+  readonly searchParams: Promise<{ service?: string }>;
+}
+
+export default async function BookPage({
+  params,
+  searchParams,
+}: BookPageProps) {
   await resolveLocale(params);
-  const t = await getTranslations("book");
+  const [t, catalog, query] = await Promise.all([
+    getTranslations("booking"),
+    getCatalog(),
+    searchParams,
+  ]);
 
   return (
-    <div className="animate-rise mx-auto max-w-xl px-4 py-16 text-center md:py-24">
+    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 md:py-16">
       <h1 className="font-display text-4xl text-rose-deep">{t("title")}</h1>
-      <p className="mt-4 text-ink-soft">{t("text")}</p>
-      <Link href="/" className={buttonStyles("primary", "mt-8")}>
-        {t("home")}
-      </Link>
+      {catalog?.services.length ? (
+        <BookingFlow
+          apiUrl={config.apiUrl}
+          services={catalog.services}
+          initialServiceId={Number(query.service) || null}
+        />
+      ) : (
+        <p role="alert" className="mt-8 rounded-2xl bg-blush p-6">
+          {t("unavailable")}
+        </p>
+      )}
     </div>
   );
 }

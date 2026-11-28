@@ -1,0 +1,32 @@
+import type { RequestHandler, Response } from "express";
+import type { BookingService } from "../services/booking.service";
+import type { ApiSuccess } from "../shared/api";
+import {
+  availabilitySchema,
+  bookingSchema,
+  serviceParamsSchema,
+  validate,
+} from "../validators/booking.validator";
+
+function send<T>(res: Response, data: T, status = 200): void {
+  const body: ApiSuccess<T> = { success: true, data };
+  // Availability and personal results must never come from a cache.
+  res.setHeader("Cache-Control", "no-store");
+  res.status(status).json(body);
+}
+
+/** Request handlers for the booking routes. */
+export function bookingController(service: BookingService) {
+  const staff: RequestHandler = async (req, res) => {
+    const { serviceId } = validate(serviceParamsSchema, req.params);
+    send(res, await service.staff(serviceId));
+  };
+  const slots: RequestHandler = async (req, res) => {
+    send(res, await service.slots(validate(availabilitySchema, req.query)));
+  };
+  const create: RequestHandler = async (req, res) => {
+    const input = validate(bookingSchema, req.body);
+    send(res, await service.book(input), 201);
+  };
+  return { staff, slots, create };
+}

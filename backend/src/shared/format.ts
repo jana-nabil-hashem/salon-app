@@ -30,6 +30,7 @@ export function formatTime(value: string | Date, locale: Locale): string {
 export function formatPrice(amount: number, locale: Locale): string {
   return new Intl.NumberFormat(INTL_LOCALES[locale], {
     style: "currency",
+    currencyDisplay: "narrowSymbol",
     currency: CURRENCY,
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   }).format(amount);

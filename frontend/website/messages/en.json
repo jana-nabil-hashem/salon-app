@@ -63,11 +63,6 @@
     "title": "Ready when you are",
     "text": "Choose a time that suits you."
   },
-  "book": {
-    "title": "Book an appointment",
-    "text": "Online booking is not available on this website yet.",
-    "home": "Back to home"
-  },
   "notFound": {
     "title": "Page not found",
     "text": "The page you are looking for does not exist.",
@@ -79,5 +74,35 @@
   },
   "team": {
     "title": "Our team"
+  },
+  "booking": {
+    "title": "Book an appointment",
+    "unavailable": "Booking is unavailable right now. Please try again soon.",
+    "chooseService": "1. Choose a service",
+    "chooseStaff": "2. Choose a stylist",
+    "chooseTime": "3. Pick a day and time",
+    "yourDetails": "4. Your details",
+    "noStaff": "No stylist is available for this service yet.",
+    "noSlots": "No available times on this day. Try another day.",
+    "loading": "Loading…",
+    "loadError": "We could not load this. Please check your connection.",
+    "retry": "Try again",
+    "name": "Full name",
+    "phone": "Phone number (WhatsApp)",
+    "email": "Email (for confirmation)",
+    "confirm": "Confirm booking",
+    "saving": "Booking…",
+    "confirmed": "Booking confirmed",
+    "emailNote": "A confirmation is on its way to your email. Please check your spam folder too.",
+    "errors": {
+      "name_invalid": "Enter your full name (2 to 80 characters).",
+      "phone_invalid": "Enter a valid phone number.",
+      "email_invalid": "Enter a valid email address.",
+      "taken": "Sorry, this time was just booked. Please pick another time.",
+      "invalid": "Please check your details and try again.",
+      "too_many": "Too many attempts. Please wait a while and try again.",
+      "failed": "Something went wrong. Please try again.",
+      "unknown_result": "We could not confirm whether your booking was saved. Please contact the salon before trying again."
+    }
   }
 }

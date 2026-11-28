@@ -10,9 +10,15 @@ Salon booking app. Three independent apps, each with its own packages.
 
 The website and dashboard read services and team from the backend.
 
-**Online booking is not rebuilt yet.** The original app that handled bookings
-and emails was removed. Its code is in Git history (commit `92bc26d`, folder
-`frontend/legacy`).
+Booking goes website -> backend -> Supabase. The backend rechecks the chosen
+time, saves it with `create_booking` and emails the customer and owner.
+
+| API route (under `/api/v1`) | Purpose |
+|---|---|
+| `GET /catalog` | Services and team |
+| `GET /services/:serviceId/staff` | Stylists for a service |
+| `GET /availability?serviceId&staffId&date` | Free times |
+| `POST /bookings` | Create a booking (10 per hour per address) |
 
 ## Run
 
@@ -40,4 +46,5 @@ Backend also has `npm run test`; website and dashboard have `npm run build`.
 ## Shared code
 
 The website and dashboard each keep a copy in `src/shared/`. Change both
-together. `catalog.ts` must also match `backend/src/shared/catalog.ts`.
+together. `catalog.ts` and `booking.ts` must also match the files in `backend/src/shared/`,
+and the website copies of `schemas.ts` and `format.ts` must match too.

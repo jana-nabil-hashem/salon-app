@@ -31,7 +31,7 @@ export function ServiceList({ locale, services }: ServiceListProps) {
               </p>
             </div>
             <Link
-              href="/book"
+              href={`/book?service=${service.id}`}
               aria-label={`${t("common.bookNow")}: ${service.name}`}
               className={buttonStyles("outline", "shrink-0")}
             >
