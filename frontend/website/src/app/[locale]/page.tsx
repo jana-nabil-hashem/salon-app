@@ -33,7 +33,10 @@ export async function generateMetadata({
 
 export default async function HomePage({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
-  const [t, catalog] = await Promise.all([getTranslations(), getCatalog()]);
+  const [t, catalog] = await Promise.all([
+    getTranslations(),
+    getCatalog(locale),
+  ]);
 
   return (
     <>

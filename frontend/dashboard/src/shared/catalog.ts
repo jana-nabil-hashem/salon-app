@@ -6,7 +6,7 @@ export const catalogResponseSchema = z.object({
   data: z.object({
     services: z.array(
       z.object({
-        id: z.number(),
+        id: z.string(),
         name: z.string(),
         durationMinutes: z.number(),
         price: z.number(),
@@ -15,7 +15,7 @@ export const catalogResponseSchema = z.object({
     ),
     team: z.array(
       z.object({
-        id: z.number(),
+        id: z.string(),
         name: z.string(),
         role: z.string().nullable(),
       }),
@@ -31,8 +31,10 @@ export type StaffMember = Catalog["team"][number];
 export async function fetchCatalog(
   apiUrl: string,
   init?: RequestInit,
+  lang = "en",
 ): Promise<Catalog> {
-  const response = await fetch(new URL("/api/v1/catalog", apiUrl), init);
+  const url = new URL(`/api/v1/catalog?lang=${lang}`, apiUrl);
+  const response = await fetch(url, init);
   if (!response.ok) throw new Error(`API responded ${response.status}`);
   return catalogResponseSchema.parse(await response.json()).data;
 }

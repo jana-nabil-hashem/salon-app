@@ -1,74 +1,72 @@
-import { z } from "zod";
-import type { Slot } from "../shared/booking";
-import type { StaffMember } from "../shared/catalog";
-import {
-  type SupabaseConfig,
-  selectRows,
-  supabaseRequest,
-} from "./supabase-client";
+import mongoose from "mongoose";
+import { type BookingDocument, BookingModel } from "../models/booking.model";
+import { ServiceModel } from "../models/service.model";
+import { SettingsModel } from "../models/settings.model";
+import { SlotLockModel } from "../models/slot-lock.model";
+import { StaffMemberModel } from "../models/staff-member.model";
+import { AppError } from "../utils/app-error";
+import { type Interval, segmentsFor } from "../utils/slots";
 
-const staffLinkRows = z.array(
-  z.object({
-    staff: z.object({
-      id: z.number(),
-      name: z.string(),
-      role: z.string().nullable(),
-    }),
-  }),
-);
-const slotRows = z.array(z.object({ slot_start: z.string() }));
+const VISIBLE = { isActive: true, isDeleted: false } as const;
 
-export interface SlotQuery {
-  readonly serviceId: number;
-  readonly staffId: number;
-  readonly date: string;
+/** Loads a bookable service, stylist and the salon rules, or nulls. */
+export async function findBookingContext(serviceId: string, staffId: string) {
+  const [service, staff, settings] = await Promise.all([
+    ServiceModel.findOne({ ...VISIBLE, _id: serviceId }).lean(),
+    StaffMemberModel.findOne({
+      ...VISIBLE,
+      _id: staffId,
+      services: serviceId,
+    }).lean(),
+    SettingsModel.findOne({ key: "salon" }).lean(),
+  ]);
+  return { service, staff, settings };
 }
 
-export interface NewBooking {
-  readonly serviceId: number;
-  readonly staffId: number;
-  readonly start: string;
-  readonly name: string;
-  readonly phone: string;
+/** Returns a stylist's booked intervals that touch the given range. */
+export async function findBusyIntervals(
+  staffId: string,
+  from: Date,
+  to: Date,
+): Promise<Interval[]> {
+  const rows = await BookingModel.find({
+    staff: staffId,
+    status: { $ne: "cancelled" },
+    start: { $lt: to },
+    end: { $gt: from },
+  })
+    .select("start end")
+    .lean();
+  return rows.map((row) => ({
+    start: row.start.getTime(),
+    end: row.end.getTime(),
+  }));
 }
 
-/** Returns the active stylists who offer a service. */
-export async function findServiceStaff(
-  config: SupabaseConfig,
-  serviceId: number,
-): Promise<StaffMember[]> {
-  // "!inner" drops links whose stylist is not active.
-  const rows = await selectRows(
-    config,
-    `staff_services?select=staff!inner(id,name,role)&service_id=eq.${serviceId}&staff.active=eq.true`,
-    staffLinkRows,
-  );
-  return rows.map((row) => row.staff);
-}
+const isDuplicateKey = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === 11000;
 
-/** Returns free start times from the database function. */
-export async function findSlots(
-  config: SupabaseConfig,
-  query: SlotQuery,
-): Promise<Slot[]> {
-  const rows = await selectRows(config, "rpc/get_available_slots", slotRows, {
-    p_staff_id: query.staffId,
-    p_service_id: query.serviceId,
-    p_date: query.date,
-  });
-  return rows.map((row) => ({ start: row.slot_start }));
-}
-
-/** Saves a booking through the database function. */
+/**
+ * Saves a booking and reserves its time in one transaction.
+ * Throws a 409 AppError if any part of that time is already reserved.
+ */
 export async function insertBooking(
-  config: SupabaseConfig,
-  booking: NewBooking,
-): Promise<void> {
-  await supabaseRequest(config, "rpc/create_booking", {
-    p_staff_id: booking.staffId,
-    p_service_id: booking.serviceId,
-    p_start: booking.start,
-    p_name: booking.name,
-    p_phone: booking.phone,
-  });
+  booking: Omit<BookingDocument, "_id" | "status">,
+): Promise<string> {
+  const id = new mongoose.Types.ObjectId();
+  const locks = segmentsFor(
+    booking.start.getTime(),
+    booking.snapshot.durationMinutes,
+  ).map((segment) => ({ staff: booking.staff, segment, booking: id }));
+
+  try {
+    await mongoose.connection.transaction(async (session) => {
+      await SlotLockModel.insertMany(locks, { session });
+      await BookingModel.create([{ ...booking, _id: id }], { session });
+    });
+  } catch (error) {
+    if (isDuplicateKey(error)) throw new AppError("slot_unavailable", 409);
+    throw error;
+  }
+  return String(id);
 }

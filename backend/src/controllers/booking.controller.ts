@@ -4,6 +4,7 @@ import type { ApiSuccess } from "../shared/api";
 import {
   availabilitySchema,
   bookingSchema,
+  languageSchema,
   serviceParamsSchema,
   validate,
 } from "../validators/booking.validator";
@@ -19,7 +20,8 @@ function send<T>(res: Response, data: T, status = 200): void {
 export function bookingController(service: BookingService) {
   const staff: RequestHandler = async (req, res) => {
     const { serviceId } = validate(serviceParamsSchema, req.params);
-    send(res, await service.staff(serviceId));
+    const { lang } = validate(languageSchema, req.query);
+    send(res, await service.staff(serviceId, lang));
   };
   const slots: RequestHandler = async (req, res) => {
     send(res, await service.slots(validate(availabilitySchema, req.query)));

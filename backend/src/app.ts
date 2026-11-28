@@ -10,7 +10,6 @@ import { bookingRouter } from "./routes/booking.routes";
 import { catalogRouter } from "./routes/catalog.routes";
 import { healthRouter } from "./routes/health.routes";
 import { createBookingService } from "./services/booking.service";
-import { createCatalogSource } from "./services/catalog.service";
 
 /** Builds the Express app without opening a port, so tests can use it directly. */
 export function createApp(
@@ -34,7 +33,7 @@ export function createApp(
   app.use(express.json({ limit: "20kb" }));
 
   app.use("/api/v1/health", healthRouter);
-  app.use("/api/v1/catalog", catalogRouter(createCatalogSource(env)));
+  app.use("/api/v1/catalog", catalogRouter);
   app.use("/api/v1", bookingRouter(createBookingService(env, mailer)));
 
   app.use(notFound);

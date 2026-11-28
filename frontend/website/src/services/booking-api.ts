@@ -39,26 +39,27 @@ async function request<T>(
 }
 
 /** Active stylists who offer a service. */
-export function fetchStaff(apiUrl: string, serviceId: number) {
-  return request(`${apiUrl}/api/v1/services/${serviceId}/staff`, staffSchema);
+export function fetchStaff(apiUrl: string, serviceId: string, lang: string) {
+  const url = `${apiUrl}/api/v1/services/${serviceId}/staff?lang=${lang}`;
+  return request(url, staffSchema);
 }
 
 /** Free start times for a stylist on one salon day. */
 export function fetchSlots(
   apiUrl: string,
-  params: { serviceId: number; staffId: number; date: string },
+  params: { serviceId: string; staffId: string; date: string },
 ) {
   const query = new URLSearchParams({
-    serviceId: String(params.serviceId),
-    staffId: String(params.staffId),
+    serviceId: params.serviceId,
+    staffId: params.staffId,
     date: params.date,
   });
   return request(`${apiUrl}/api/v1/availability?${query}`, slotsSchema);
 }
 
 export interface BookingRequest extends Customer {
-  readonly serviceId: number;
-  readonly staffId: number;
+  readonly serviceId: string;
+  readonly staffId: string;
   readonly start: string;
   readonly website: string;
 }

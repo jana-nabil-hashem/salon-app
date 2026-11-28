@@ -1,0 +1,32 @@
+// Runs the API on a MongoDB stored on this computer, for work without Atlas.
+// Real emails are still sent if the Gmail settings are filled in, so they are off.
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { connectDatabase } from "../src/db/connect";
+import { readSeedFile, seedSalon } from "../src/db/seed";
+
+const dbPath = fileURLToPath(new URL("../.local-db", import.meta.url));
+mkdirSync(dbPath, { recursive: true });
+
+const server = await MongoMemoryReplSet.create({
+  replSet: { count: 1, storageEngine: "wiredTiger" },
+  instanceOpts: [{ dbPath }],
+});
+process.env.MONGODB_URI = server.getUri("salon_jana");
+process.env.GMAIL_APP_PASSWORD = "";
+
+await connectDatabase(process.env.MONGODB_URI);
+await seedSalon(
+  await readSeedFile(new URL("../seed/salon.json", import.meta.url)),
+);
+
+const stop = async () => {
+  await server.stop({ doCleanup: false });
+  process.exit(0);
+};
+process.once("SIGINT", stop);
+process.once("SIGTERM", stop);
+
+console.log("LOCAL database (not Atlas). Emails are off.");
+await import("../src/server");

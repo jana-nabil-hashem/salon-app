@@ -30,10 +30,10 @@ export default async function BookPage({
   params,
   searchParams,
 }: BookPageProps) {
-  await resolveLocale(params);
+  const locale = await resolveLocale(params);
   const [t, catalog, query] = await Promise.all([
     getTranslations("booking"),
-    getCatalog(),
+    getCatalog(locale),
     searchParams,
   ]);
 
@@ -44,7 +44,7 @@ export default async function BookPage({
         <BookingFlow
           apiUrl={config.apiUrl}
           services={catalog.services}
-          initialServiceId={Number(query.service) || null}
+          initialServiceId={query.service ?? null}
         />
       ) : (
         <p role="alert" className="mt-8 rounded-2xl bg-blush p-6">

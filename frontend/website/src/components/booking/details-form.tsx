@@ -9,7 +9,7 @@ import { FormField } from "./form-field";
 
 interface DetailsFormProps {
   readonly apiUrl: string;
-  readonly choice: { serviceId: number; staffId: number; start: string };
+  readonly choice: { serviceId: string; staffId: string; start: string };
   readonly summary: string;
   readonly onDone: (confirmation: BookingConfirmation) => void;
   readonly onTaken: () => void;

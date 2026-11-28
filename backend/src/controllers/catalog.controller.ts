@@ -1,12 +1,15 @@
 import type { RequestHandler } from "express";
-import type { CatalogSource } from "../services/catalog.service";
+import { getPublicCatalog } from "../services/catalog.service";
 import type { ApiSuccess } from "../shared/api";
 import type { Catalog } from "../shared/catalog";
+import { languageSchema, validate } from "../validators/booking.validator";
 
 /** Responds with services and team. Express 5 forwards rejections to the error handler. */
-export function getCatalog(source: CatalogSource): RequestHandler {
-  return async (_req, res) => {
-    const body: ApiSuccess<Catalog> = { success: true, data: await source() };
-    res.json(body);
+export const getCatalog: RequestHandler = async (req, res) => {
+  const { lang } = validate(languageSchema, req.query);
+  const body: ApiSuccess<Catalog> = {
+    success: true,
+    data: await getPublicCatalog(lang),
   };
-}
+  res.json(body);
+};

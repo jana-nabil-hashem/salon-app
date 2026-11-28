@@ -1,0 +1,110 @@
+{
+  "services": [
+    {
+      "id": 1,
+      "name": "Haircut",
+      "price": 20,
+      "category": "Hair",
+      "durationMinutes": 45
+    },
+    {
+      "id": 2,
+      "name": "Hair color",
+      "price": 60,
+      "category": "Hair",
+      "durationMinutes": 120
+    },
+    {
+      "id": 3,
+      "name": "Manicure",
+      "price": 15,
+      "category": "Nails",
+      "durationMinutes": 40
+    },
+    {
+      "id": 4,
+      "name": "Blow dry",
+      "price": 12,
+      "category": "Hair",
+      "durationMinutes": 30
+    },
+    {
+      "id": 5,
+      "name": "Pedicure",
+      "price": 18,
+      "category": "Nails",
+      "durationMinutes": 50
+    },
+    {
+      "id": 6,
+      "name": "Hair treatment",
+      "price": 35,
+      "category": "Hair",
+      "durationMinutes": 60
+    },
+    {
+      "id": 7,
+      "name": "Eyebrow shaping",
+      "price": 10,
+      "category": "Face",
+      "durationMinutes": 20
+    },
+    {
+      "id": 8,
+      "name": "Facial",
+      "price": 30,
+      "category": "Face",
+      "durationMinutes": 60
+    },
+    {
+      "id": 9,
+      "name": "Makeup",
+      "price": 40,
+      "category": "Makeup",
+      "durationMinutes": 60
+    }
+  ],
+  "team": [
+    {
+      "id": 1,
+      "name": "Rima",
+      "role": "Colorist"
+    },
+    {
+      "id": 2,
+      "name": "Lina",
+      "role": "Nail artist"
+    },
+    {
+      "id": 3,
+      "name": "Salma",
+      "role": "Nail technician"
+    },
+    {
+      "id": 4,
+      "name": "Yara",
+      "role": "Hair stylist"
+    },
+    {
+      "id": 5,
+      "name": "Dana",
+      "role": "Makeup artist"
+    },
+    {
+      "id": 6,
+      "name": "Maya",
+      "role": "Esthetician"
+    }
+  ],
+  "serviceStaff": {
+    "1": [1, 4],
+    "2": [1, 4],
+    "3": [2, 3],
+    "4": [1, 4],
+    "5": [2, 3],
+    "6": [1, 4],
+    "7": [2, 5, 6],
+    "8": [2, 6],
+    "9": [1, 5]
+  }
+}

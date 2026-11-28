@@ -7,6 +7,7 @@ const env = loadEnv({
   NODE_ENV: "test",
   WEB_ORIGIN: "http://localhost:3000",
   DASHBOARD_ORIGIN: "http://localhost:5173",
+  MONGODB_URI: "mongodb://unused",
 });
 const app = createApp(env);
 

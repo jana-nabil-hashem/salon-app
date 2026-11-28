@@ -13,8 +13,8 @@ import { Choice, LoadError, Loading, Step } from "./parts";
 
 interface TimeStepProps {
   readonly apiUrl: string;
-  readonly serviceId: number;
-  readonly staffId: number;
+  readonly serviceId: string;
+  readonly staffId: string;
   readonly date: string | null;
   readonly start: string | null;
   readonly onDate: (date: string) => void;

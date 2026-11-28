@@ -1,23 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { fetchStaff } from "@/services/booking-api";
 import type { StaffMember } from "@/shared";
 import { Choice, LoadError, Loading, Step } from "./parts";
 
 interface StaffStepProps {
   readonly apiUrl: string;
-  readonly serviceId: number;
+  readonly serviceId: string;
   readonly selected: StaffMember | null;
   readonly onSelect: (staff: StaffMember) => void;
 }
 
 export function StaffStep(props: StaffStepProps) {
   const t = useTranslations("booking");
+  const locale = useLocale();
   const query = useQuery({
-    queryKey: ["staff", props.serviceId],
-    queryFn: () => fetchStaff(props.apiUrl, props.serviceId),
+    queryKey: ["staff", props.serviceId, locale],
+    queryFn: () => fetchStaff(props.apiUrl, props.serviceId, locale),
   });
 
   return (

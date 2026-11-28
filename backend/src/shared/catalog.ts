@@ -1,6 +1,6 @@
 // The catalog contract. frontend/shared/src/catalog.ts must match it.
 export interface Service {
-  readonly id: number;
+  readonly id: string;
   readonly name: string;
   readonly durationMinutes: number;
   readonly price: number;
@@ -8,7 +8,7 @@ export interface Service {
 }
 
 export interface StaffMember {
-  readonly id: number;
+  readonly id: string;
   readonly name: string;
   readonly role: string | null;
 }

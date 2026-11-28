@@ -18,7 +18,7 @@ import { TimeStep } from "./time-step";
 interface BookingFlowProps {
   readonly apiUrl: string;
   readonly services: readonly Service[];
-  readonly initialServiceId: number | null;
+  readonly initialServiceId: string | null;
 }
 
 function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {

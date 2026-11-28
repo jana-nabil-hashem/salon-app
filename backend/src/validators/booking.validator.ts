@@ -1,10 +1,18 @@
 import { z } from "zod";
-import { BOOKING_WINDOW_DAYS } from "../shared/constants";
+import {
+  BOOKING_WINDOW_DAYS,
+  DEFAULT_LOCALE,
+  LOCALES,
+} from "../shared/constants";
 import { upcomingSalonDays } from "../shared/format";
 import { customerSchema } from "../shared/schemas";
 import { AppError } from "../utils/app-error";
 
-const id = z.coerce.number().int().positive();
+const id = z.string().regex(/^[a-f0-9]{24}$/i, "id_invalid");
+
+export const languageSchema = z.object({
+  lang: z.enum(LOCALES).default(DEFAULT_LOCALE),
+});
 
 export const serviceParamsSchema = z.object({ serviceId: id });
 
