@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Outlet } from "react-router";
+import { AccountMenu } from "@/features/auth/account-menu";
 import { NavLinks } from "./nav-links";
 
 export function AppLayout() {
@@ -56,9 +57,13 @@ export function AppLayout() {
         </dialog>
 
         <main id="main-content" className="mx-auto max-w-5xl p-4 md:p-8">
-          <p className="mb-6 rounded-2xl bg-blush p-4 text-sm text-rose-deep">
-            Preview: no login or editing yet. Do not deploy this version.
-          </p>
+          <div className="mb-6 flex flex-col gap-4">
+            <AccountMenu />
+            <p className="rounded-2xl bg-blush p-4 text-sm text-rose-deep">
+              Editing screens are not built yet. Services and Team are
+              read-only.
+            </p>
+          </div>
           <Outlet />
         </main>
       </div>

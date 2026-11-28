@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { connectDatabase } from "../src/db/connect";
 import { readSeedFile, seedSalon } from "../src/db/seed";
+import { seedAdmin } from "../src/db/seed-admin";
 import { seedContent } from "../src/db/seed-content";
+import { seedShowcase } from "../src/db/seed-showcase";
 
 const dbPath = fileURLToPath(new URL("../.local-db", import.meta.url));
 mkdirSync(dbPath, { recursive: true });
@@ -22,6 +24,8 @@ await seedSalon(
   await readSeedFile(new URL("../seed/salon.json", import.meta.url)),
 );
 await seedContent();
+await seedShowcase(process.env.UPLOAD_DIR || "public/uploads");
+console.log(await seedAdmin(new URL("../.env", import.meta.url)));
 
 const stop = async () => {
   await server.stop({ doCleanup: false });

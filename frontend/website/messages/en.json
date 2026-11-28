@@ -13,67 +13,23 @@
     "label": "Main navigation",
     "about": "About",
     "services": "Services",
-    "how": "How to book",
     "hours": "Hours",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "switchLanguage": "العربية"
+    "switchLanguage": "العربية",
+    "gallery": "Gallery"
   },
   "hero": {
-    "eyebrow": "Hair, nails and beauty",
-    "title": "Time for yourself, beautifully spent",
-    "text": "A calm, welcoming space for hair, nails and skin care in Tripoli.",
     "seeServices": "Explore services"
   },
-  "about": {
-    "title": "About us",
-    "text": "A calm, welcoming space for hair, nails and skin care. Pick your service, choose your stylist and book a time that suits you."
-  },
   "services": {
-    "title": "What we do",
-    "hair": "Hair",
-    "hairText": "Care and styling for your hair.",
-    "nails": "Nails",
-    "nailsText": "Care and finishing for your nails.",
-    "beauty": "Beauty and skin",
-    "beautyText": "Skin care and beauty services.",
     "minutes": "{count} min"
   },
-  "how": {
-    "title": "Booking in three steps",
-    "service": "Choose a service",
-    "serviceText": "Pick what you would like done.",
-    "time": "Pick your stylist and time",
-    "timeText": "See the times that are available.",
-    "confirm": "Confirm your details",
-    "confirmText": "Your confirmation is sent by email."
-  },
   "hours": {
-    "title": "Opening hours",
-    "closed": "Closed",
-    "monday": "Monday",
-    "tuesday": "Tuesday",
-    "wednesday": "Wednesday",
-    "thursday": "Thursday",
-    "friday": "Friday",
-    "saturday": "Saturday",
-    "sunday": "Sunday"
+    "closed": "Closed"
   },
-  "cta": {
-    "title": "Ready when you are",
-    "text": "Choose a time that suits you."
-  },
-  "notFound": {
-    "title": "Page not found",
-    "text": "The page you are looking for does not exist.",
-    "home": "Back to home"
-  },
-  "error": {
-    "title": "Something went wrong",
-    "retry": "Try again"
-  },
-  "team": {
-    "title": "Our team"
+  "content": {
+    "unavailable": "This page cannot be loaded right now. Please try again soon."
   },
   "booking": {
     "title": "Book an appointment",
@@ -104,5 +60,14 @@
       "failed": "Something went wrong. Please try again.",
       "unknown_result": "We could not confirm whether your booking was saved. Please contact the salon before trying again."
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist.",
+    "home": "Back to home"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
   }
 }

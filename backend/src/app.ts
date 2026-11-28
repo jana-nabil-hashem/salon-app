@@ -55,7 +55,8 @@ export function createApp(
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: 300,
+      // The website server refreshes content for all visitors from one address.
+      limit: 3000,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { success: false, message: "too_many_requests" },

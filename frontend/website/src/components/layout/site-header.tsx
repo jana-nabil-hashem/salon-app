@@ -20,11 +20,11 @@ export function SiteHeader() {
         <nav aria-label={t("nav.label")} className="hidden gap-1 md:flex">
           {NAV_ITEMS.map((item) => (
             <Link
-              key={item}
-              href={`/#${item}`}
+              key={item.key}
+              href={item.href}
               className="inline-flex min-h-11 items-center rounded-full px-3 text-sm hover:bg-sand"
             >
-              {t(`nav.${item}`)}
+              {t(`nav.${item.key}`)}
             </Link>
           ))}
         </nav>

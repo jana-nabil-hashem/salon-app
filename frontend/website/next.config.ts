@@ -12,7 +12,15 @@ const securityHeaders = [
   },
 ];
 
+const apiUrl = new URL(process.env.API_URL ?? "http://localhost:4000");
+const isLocalApi = ["localhost", "127.0.0.1"].includes(apiUrl.hostname);
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [new URL("/uploads/**", apiUrl)],
+    // Only while the backend runs on this computer.
+    dangerouslyAllowLocalIP: isLocalApi,
+  },
   poweredByHeader: false,
   turbopack: {
     // This app is self-contained, with its own node_modules.

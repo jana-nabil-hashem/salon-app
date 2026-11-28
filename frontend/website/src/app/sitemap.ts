@@ -3,7 +3,7 @@ import { languageAlternates, pageUrl } from "@/lib/seo";
 import { LOCALES } from "@/shared";
 
 // Only indexable pages belong here.
-const PATHS = [""];
+const PATHS = ["", "/about"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return PATHS.flatMap((path) =>

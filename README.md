@@ -6,13 +6,14 @@ Salon booking app with MongoDB. Three independent apps, each with its own packag
 |---|---|---|
 | `backend/` | API (Express, TypeScript, MongoDB) | http://localhost:4000 |
 | `frontend/website/` | Public website (Next.js, English and Arabic) | http://localhost:3001 |
-| `frontend/dashboard/` | CMS (React): read-only preview for now | http://localhost:5173 |
+| `frontend/dashboard/` | CMS (React): sign-in; editing screens not built yet | http://localhost:5173 |
 
 ## First run with MongoDB Atlas
 
 1. In Atlas, open **Network Access** and add your current IP address.
 2. Put `MONGODB_URI` in `backend/.env` (see `backend/.env.example`). Never commit it.
-3. Import services, team and hours (safe to run again; it only adds what is missing):
+3. Seed services, team, hours, pages, photos, gallery, FAQs and the first admin
+   (safe to run again; it only adds what is missing):
 
 ```bash
 cd backend
@@ -41,6 +42,16 @@ transaction; a unique index prevents double booking.
 | `GET /services/:serviceId/staff` | Stylists for a service |
 | `GET /availability?serviceId&staffId&date` | Free times |
 | `POST /bookings` | Create a booking (10 per hour per address) |
+
+## Sign in
+
+`npm run db:seed` creates a super admin from `ADMIN_EMAIL` (or `OWNER_EMAIL`).
+If `ADMIN_PASSWORD` is empty it generates one and writes both into
+`backend/.env`. Open http://localhost:5173/login and use them. After saving the
+password in a password manager you can delete the `ADMIN_PASSWORD` line.
+
+The website home and About pages come from the CMS pages `home` and `about`.
+Starter photos are stock images (see `backend/seed/images/CREDITS.md`).
 
 ## CMS backend
 

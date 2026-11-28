@@ -50,12 +50,12 @@ export function MobileMenu() {
         >
           {NAV_ITEMS.map((item) => (
             <Link
-              key={item}
-              href={`/#${item}`}
+              key={item.key}
+              href={item.href}
               onClick={() => setOpen(false)}
               className="flex min-h-11 items-center rounded-xl px-3 hover:bg-sand"
             >
-              {t(item)}
+              {t(item.key)}
             </Link>
           ))}
         </nav>

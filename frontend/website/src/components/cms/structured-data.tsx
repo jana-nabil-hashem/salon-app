@@ -1,6 +1,16 @@
-import { OPENING_HOURS } from "@/constants/site";
 import { pageUrl } from "@/lib/seo";
+import { getSite } from "@/services/content";
 import type { Locale } from "@/shared";
+
+const DAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 interface StructuredDataProps {
   readonly locale: Locale;
@@ -8,31 +18,27 @@ interface StructuredDataProps {
   readonly description: string;
 }
 
-export function StructuredData({
-  locale,
-  name,
-  description,
-}: StructuredDataProps) {
+/** Search-engine data matching what the page shows. */
+export async function StructuredData(props: StructuredDataProps) {
+  const site = await getSite(props.locale);
   const data = {
     "@context": "https://schema.org",
     "@type": "BeautySalon",
-    name,
-    description,
-    url: pageUrl(locale, ""),
-    inLanguage: locale,
+    name: site?.salonName || props.name,
+    description: site?.seoDescription || props.description,
+    url: pageUrl(props.locale, ""),
+    inLanguage: props.locale,
     address: {
       "@type": "PostalAddress",
       addressLocality: "Tripoli",
       addressCountry: "LB",
     },
-    openingHoursSpecification: OPENING_HOURS.filter((h) => h.opens).map(
-      (h) => ({
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: h.schemaDay,
-        opens: h.opens,
-        closes: h.closes,
-      }),
-    ),
+    openingHoursSpecification: site?.openingHours.map((hours) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: DAYS[hours.day],
+      opens: hours.opens,
+      closes: hours.closes,
+    })),
   };
 
   return (
