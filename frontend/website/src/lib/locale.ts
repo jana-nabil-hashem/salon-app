@@ -1,8 +1,8 @@
-import type { Locale } from "@salon/shared";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import type { Locale } from "@/shared";
 
 export interface LocaleParams {
   readonly params: Promise<{ locale: string }>;

@@ -65,8 +65,8 @@
   },
   "book": {
     "title": "Book an appointment",
-    "text": "Booking is being rebuilt for this new website. For now, use the current booking page.",
-    "open": "Open current booking page"
+    "text": "Online booking is not available on this website yet.",
+    "home": "Back to home"
   },
   "notFound": {
     "title": "Page not found",

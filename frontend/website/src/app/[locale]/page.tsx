@@ -9,7 +9,6 @@ import { ServicesOverview } from "@/components/sections/services-overview";
 import { StructuredData } from "@/components/sections/structured-data";
 import { Team } from "@/components/sections/team";
 import { Section } from "@/components/ui/section";
-import { config } from "@/lib/config";
 import { type LocaleParams, resolveLocale } from "@/lib/locale";
 import { pageMetadata } from "@/lib/seo";
 import { getCatalog } from "@/services/catalog";
@@ -48,11 +47,7 @@ export default async function HomePage({ params }: LocaleParams) {
         <p className="max-w-2xl text-lg text-ink-soft">{t("about.text")}</p>
       </Section>
       {catalog?.services.length ? (
-        <ServiceList
-          locale={locale}
-          services={catalog.services}
-          bookingUrl={config.legacyBookingUrl}
-        />
+        <ServiceList locale={locale} services={catalog.services} />
       ) : (
         <ServicesOverview />
       )}

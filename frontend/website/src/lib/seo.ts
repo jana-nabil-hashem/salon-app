@@ -1,5 +1,5 @@
-import { DEFAULT_LOCALE, LOCALES, type Locale } from "@salon/shared";
 import type { Metadata } from "next";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/shared";
 import { config } from "./config";
 
 /** Builds the absolute URL of a page; `path` is "" for home or e.g. "/book". */

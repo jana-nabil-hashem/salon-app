@@ -1,4 +1,4 @@
-import { formatPrice } from "@salon/shared";
+import { formatPrice } from "@/shared";
 import { CatalogView } from "./catalog-view";
 
 const CARD = "rounded-2xl bg-white p-4 shadow-sm";

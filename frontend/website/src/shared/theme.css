@@ -1,0 +1,38 @@
+/* "Elevated rose" design tokens, shared by the website and dashboard. */
+@theme {
+  --color-cream: #fbf7f2;
+  --color-sand: #f1e6da;
+  --color-blush: #f0d5d5;
+  --color-rose: #b86b7e; /* decoration only: too light for text on white */
+  --color-rose-dark: #8f4a5c;
+  --color-rose-deep: #6f3645;
+  --color-ink: #3b2f2f;
+  --color-ink-soft: #655555;
+
+  --shadow-sm: 0 1px 3px rgb(59 47 47 / 0.08);
+  --shadow-md: 0 8px 24px rgb(59 47 47 / 0.1);
+  --shadow-lg: 0 20px 48px rgb(59 47 47 / 0.14);
+}
+
+@layer base {
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-rose-dark);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

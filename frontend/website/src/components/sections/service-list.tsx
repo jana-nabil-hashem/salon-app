@@ -1,19 +1,15 @@
-import { formatPrice, type Locale, type Service } from "@salon/shared";
 import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Section } from "@/components/ui/section";
+import { Link } from "@/i18n/navigation";
+import { formatPrice, type Locale, type Service } from "@/shared";
 
 interface ServiceListProps {
   readonly locale: Locale;
   readonly services: readonly Service[];
-  readonly bookingUrl: string;
 }
 
-export function ServiceList({
-  locale,
-  services,
-  bookingUrl,
-}: ServiceListProps) {
+export function ServiceList({ locale, services }: ServiceListProps) {
   const t = useTranslations();
 
   return (
@@ -34,14 +30,13 @@ export function ServiceList({
                 <bdi>{formatPrice(service.price, locale)}</bdi>
               </p>
             </div>
-            {/* TODO: link to this site's booking flow once it exists. */}
-            <a
-              href={`${bookingUrl}?service=${service.id}`}
+            <Link
+              href="/book"
               aria-label={`${t("common.bookNow")}: ${service.name}`}
               className={buttonStyles("outline", "shrink-0")}
             >
               {t("common.bookNow")}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

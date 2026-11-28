@@ -1,6 +1,6 @@
-import type { Catalog } from "@salon/shared";
 import { type ReactNode, useEffect } from "react";
 import { useCatalog } from "@/services/use-catalog";
+import type { Catalog } from "@/shared";
 
 interface CatalogViewProps<T> {
   readonly title: string;

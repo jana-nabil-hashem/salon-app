@@ -1,6 +1,6 @@
-import type { StaffMember } from "@salon/shared";
 import { useTranslations } from "next-intl";
 import { Section } from "@/components/ui/section";
+import type { StaffMember } from "@/shared";
 
 export function Team({
   members,

@@ -1,44 +1,43 @@
 # Salon Jana
 
-Salon booking app. A rebuild is in progress: `frontend/legacy/` still handles real bookings.
+Salon booking app. Three independent apps, each with its own packages.
 
-```
-backend/            API (Express + TypeScript)        http://localhost:4000
-  src/              code, including src/shared (validation, formatting)
-  supabase/         database scripts
-frontend/
-  website/          public website (Next.js, EN + AR)  http://localhost:3001
-  dashboard/        admin dashboard (React, preview)   http://localhost:5173
-  shared/           design colours and API types used by both
-  legacy/           original app with booking          http://localhost:3000
-```
+| Folder | What it is | Address |
+|---|---|---|
+| `backend/` | API (Express + TypeScript) and database scripts | http://localhost:4000 |
+| `frontend/website/` | Public website (Next.js, English and Arabic) | http://localhost:3001 |
+| `frontend/dashboard/` | Admin dashboard (React, preview) | http://localhost:5173 |
 
 The website and dashboard read services and team from the backend.
-Booking still runs in the legacy app.
+
+**Online booking is not rebuilt yet.** The original app that handled bookings
+and emails was removed. Its code is in Git history (commit `92bc26d`, folder
+`frontend/legacy`).
 
 ## Run
 
-Use Node 22 or later (the Supabase library in the legacy app requires it).
-Open two terminals:
+Open one terminal per app. Run `npm install` in each folder the first time.
 
 ```bash
-cd backend
-npm install      # first time
-npm run dev
+cd backend && npm run dev
 ```
 
 ```bash
-cd frontend
-npm install      # first time
-npm run dev      # legacy app, website and dashboard
+cd frontend/website && npm run dev
 ```
 
-Settings: `backend/.env` (see `backend/.env.example`) and
-`frontend/legacy/.env.local`. Never commit either.
+```bash
+cd frontend/dashboard && npm run dev
+```
+
+Settings are in `backend/.env` (see `backend/.env.example`). Never commit it.
 
 ## Check
 
-```bash
-cd backend  && npm run typecheck && npm run test && npm run lint
-cd frontend && npm run typecheck && npm run lint && npm run build && npm run build:legacy
-```
+Run inside each folder: `npm run typecheck` and `npm run lint`.
+Backend also has `npm run test`; website and dashboard have `npm run build`.
+
+## Shared code
+
+The website and dashboard each keep a copy in `src/shared/`. Change both
+together. `catalog.ts` must also match `backend/src/shared/catalog.ts`.

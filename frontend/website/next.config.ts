@@ -13,11 +13,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@salon/shared"],
   poweredByHeader: false,
   turbopack: {
-    // The frontend folder, so the shared package and hoisted modules resolve.
-    root: resolve(process.cwd(), ".."),
+    // This app is self-contained, with its own node_modules.
+    root: resolve(process.cwd()),
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },

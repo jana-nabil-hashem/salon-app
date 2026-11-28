@@ -1,5 +1,5 @@
-import { type Catalog, fetchCatalog } from "@salon/shared";
 import { config } from "@/lib/config";
+import { type Catalog, fetchCatalog } from "@/shared";
 
 /** Returns the catalog, refreshed every minute, or null if the API is unavailable. */
 export async function getCatalog(): Promise<Catalog | null> {

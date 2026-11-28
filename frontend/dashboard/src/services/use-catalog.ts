@@ -1,6 +1,6 @@
-import { fetchCatalog } from "@salon/shared";
 import { useQuery } from "@tanstack/react-query";
 import { config } from "@/lib/config";
+import { fetchCatalog } from "@/shared";
 
 /** Services and team from the backend, shared and cached across pages. */
 export function useCatalog() {

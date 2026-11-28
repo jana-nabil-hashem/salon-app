@@ -1,6 +1,6 @@
-import type { Locale } from "@salon/shared";
 import { OPENING_HOURS } from "@/constants/site";
 import { pageUrl } from "@/lib/seo";
+import type { Locale } from "@/shared";
 
 interface StructuredDataProps {
   readonly locale: Locale;
