@@ -42,7 +42,7 @@ export function TimeStep(props: TimeStepProps) {
   });
 
   return (
-    <Step title={t("chooseTime")}>
+    <Step title={t("chooseTime")} scrollOnShow>
       <div className="flex flex-wrap gap-2">
         {upcomingSalonDays(BOOKING_WINDOW_DAYS).map((day) => (
           <Choice
