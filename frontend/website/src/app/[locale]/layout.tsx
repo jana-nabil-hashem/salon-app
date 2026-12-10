@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, Tajawal } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { routing } from "@/i18n/routing";
@@ -60,6 +61,7 @@ export default async function LocaleLayout({
             {children}
           </main>
           <SiteFooter />
+          <ChatWidget apiUrl={config.apiUrl} />
         </NextIntlClientProvider>
       </body>
     </html>

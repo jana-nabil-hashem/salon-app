@@ -14,7 +14,8 @@ mkdirSync(dbPath, { recursive: true });
 
 const server = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: "wiredTiger" },
-  instanceOpts: [{ dbPath }],
+  // A fixed port: the replica set remembers it, so a new port on restart fails.
+  instanceOpts: [{ dbPath, port: 27027 }],
 });
 process.env.MONGODB_URI = server.getUri("salon_jana");
 process.env.GMAIL_APP_PASSWORD = "";

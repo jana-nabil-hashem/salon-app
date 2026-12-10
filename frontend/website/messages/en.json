@@ -69,5 +69,25 @@
   "error": {
     "title": "Something went wrong",
     "retry": "Try again"
+  },
+  "chat": {
+    "title": "Salon assistant",
+    "subtitle": "Ask about services, prices and hours",
+    "welcome": "Hi! How can I help you today? Ask me about our services, prices, team or opening hours.",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "open": "Open chat",
+    "close": "Close chat",
+    "typing": "Typing…",
+    "error": "Sorry, the assistant is not available right now. Please try again later.",
+    "busy": "Too many messages. Please try again in a little while.",
+    "quick": {
+      "services": "Services & prices",
+      "hours": "Opening hours",
+      "location": "Location",
+      "contact": "Contact us",
+      "team": "Our team",
+      "book": "Book an appointment"
+    }
   }
 }
