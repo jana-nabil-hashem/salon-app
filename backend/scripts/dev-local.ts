@@ -1,5 +1,6 @@
 // Runs the API on a MongoDB stored on this computer, for work without Atlas.
-// Real emails are still sent if the Gmail settings are filled in, so they are off.
+// Emails are off here, so test bookings don't email real people.
+// Set LOCAL_EMAILS=on in .env to send them anyway (to test emails).
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -18,7 +19,8 @@ const server = await MongoMemoryReplSet.create({
   instanceOpts: [{ dbPath, port: 27027 }],
 });
 process.env.MONGODB_URI = server.getUri("salon_jana");
-process.env.GMAIL_APP_PASSWORD = "";
+const emailsOn = process.env.LOCAL_EMAILS === "on";
+if (!emailsOn) process.env.GMAIL_APP_PASSWORD = "";
 
 await connectDatabase(process.env.MONGODB_URI);
 await seedSalon(
@@ -35,5 +37,7 @@ const stop = async () => {
 process.once("SIGINT", stop);
 process.once("SIGTERM", stop);
 
-console.log("LOCAL database (not Atlas). Emails are off.");
+console.log(
+  `LOCAL database (not Atlas). Emails are ${emailsOn ? "ON" : "off"}.`,
+);
 await import("../src/server");
