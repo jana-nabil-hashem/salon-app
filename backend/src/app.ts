@@ -1,9 +1,12 @@
 import { resolve } from "node:path";
+import Anthropic from "@anthropic-ai/sdk";
 import cors from "cors";
 import express, { type Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { adminRouter } from "./admin";
+import { chatRouter } from "./chat/chat.routes";
+import { createChatService } from "./chat/chat.service";
 import type { Env } from "./config/env";
 import { publicContentRouter } from "./content/public.routes";
 import { createMailer, type Mailer } from "./emails/mailer";
@@ -66,6 +69,10 @@ export function createApp(
 
   app.use("/api/v1/health", healthRouter);
   app.use("/api/v1/catalog", catalogRouter);
+  const claude = env.ANTHROPIC_API_KEY
+    ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
+    : null;
+  app.use("/api/v1/chat", chatRouter(createChatService(claude)));
   app.use("/api/v1", publicContentRouter(env, mailer));
   app.use("/api/v1", bookingRouter(bookings));
 

@@ -16,6 +16,8 @@ const envSchema = z.object({
   GMAIL_APP_PASSWORD: optional(z.string()),
   OWNER_EMAIL: optional(z.email()),
   JWT_SECRET: z.string().min(32),
+  // The website chat assistant is off without it.
+  ANTHROPIC_API_KEY: optional(z.string()),
   UPLOAD_DIR: z.string().default("public/uploads"),
 });
 

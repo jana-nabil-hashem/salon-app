@@ -23,8 +23,8 @@ const seedSchema = z.object({
 
 export type SeedData = z.infer<typeof seedSchema>;
 
-/** Monday to Friday, 09:00-17:00: the hours of the previous system. */
-export const DEFAULT_HOURS: DayHours[] = [1, 2, 3, 4, 5].map((day) => ({
+/** Monday to Saturday, 09:00-17:00. */
+export const DEFAULT_HOURS: DayHours[] = [1, 2, 3, 4, 5, 6].map((day) => ({
   day,
   opens: "09:00",
   closes: "17:00",

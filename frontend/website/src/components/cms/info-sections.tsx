@@ -1,8 +1,8 @@
-import { useLocale, useTranslations } from "next-intl";
 import type { SectionData } from "@/services/content";
 import type { Faq, GalleryImage, Section, Testimonial } from "@/shared/content";
 import { Block } from "./block";
 import { CmsImage } from "./cms-image";
+import { HoursWeek } from "./hours-week";
 
 interface ListProps<T> {
   readonly section: Section;
@@ -70,42 +70,13 @@ export function FaqSection({ section, items }: ListProps<Faq>) {
   );
 }
 
-/** Names a weekday (0 = Sunday); 1 January 2023 was a Sunday. */
-const weekdayName = (day: number, locale: string) =>
-  new Intl.DateTimeFormat(locale === "ar" ? "ar-LB" : "en-US", {
-    weekday: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2023, 0, 1 + day)));
-
 export function HoursSection({
   section,
   items,
 }: ListProps<SectionData["openingHours"][number]>) {
-  const t = useTranslations("hours");
-  const locale = useLocale();
-
   return (
     <Block section={section} id="hours">
-      <dl className="max-w-md rounded-3xl bg-white p-6 shadow-sm">
-        {[1, 2, 3, 4, 5, 6, 0].map((day) => {
-          const open = items.find((entry) => entry.day === day);
-          return (
-            <div
-              key={day}
-              className="flex justify-between gap-4 border-b border-sand py-3 last:border-0"
-            >
-              <dt>{weekdayName(day, locale)}</dt>
-              <dd className="text-ink-soft">
-                {open ? (
-                  <bdi dir="ltr">{`${open.opens} - ${open.closes}`}</bdi>
-                ) : (
-                  t("closed")
-                )}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <HoursWeek items={items} />
     </Block>
   );
 }

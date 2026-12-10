@@ -1,0 +1,208 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+
+interface Turn {
+  readonly role: "user" | "assistant";
+  readonly content: string;
+}
+
+/** Keeps requests small: the server accepts at most 20 messages. */
+const MAX_HISTORY = 19;
+/** Shortcut questions; the bot recognizes each label in both languages. */
+const QUICK = [
+  "services",
+  "hours",
+  "location",
+  "contact",
+  "team",
+  "book",
+] as const;
+
+export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
+  const t = useTranslations("chat");
+  const locale = useLocale();
+  const [enabled, setEnabled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // The button only shows when the salon has the assistant turned on.
+  useEffect(() => {
+    fetch(`${apiUrl}/api/v1/chat`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => setEnabled(body?.data?.enabled === true))
+      .catch(() => setEnabled(false));
+  }, [apiUrl]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll down when a message is added
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [turns, busy]);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  if (!enabled) return null;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void send(draft);
+  }
+
+  async function send(message: string) {
+    const text = message.trim();
+    if (!text || busy) return;
+    const next = [...turns, { role: "user" as const, content: text }];
+    setTurns(next);
+    setDraft("");
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`${apiUrl}/api/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lang: locale,
+          messages: trimHistory(next),
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (res.status === 429) throw new Error(t("busy"));
+      if (!res.ok) throw new Error(t("error"));
+      const body = await res.json();
+      setTurns([...next, { role: "assistant", content: body.data.reply }]);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t("error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed bottom-20 end-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:end-6">
+      {open && (
+        <section
+          aria-label={t("title")}
+          className="flex h-[min(32rem,calc(100vh-8rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-sand bg-white shadow-lg"
+        >
+          <header className="flex items-center justify-between bg-rose-dark px-5 py-4 text-white">
+            <div>
+              <h2 className="font-display text-lg font-semibold">
+                {t("title")}
+              </h2>
+              <p className="text-xs text-white/80">{t("subtitle")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label={t("close")}
+              className="grid size-9 place-items-center rounded-full hover:bg-white/15"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div
+            ref={listRef}
+            aria-live="polite"
+            className="flex-1 space-y-3 overflow-y-auto bg-cream p-4 text-sm"
+          >
+            <Bubble from="assistant">{t("welcome")}</Bubble>
+            {turns.map((turn, index) => (
+              // Turns are only ever appended, so the index is stable.
+              // biome-ignore lint/suspicious/noArrayIndexKey: append-only list
+              <Bubble key={index} from={turn.role}>
+                {turn.content}
+              </Bubble>
+            ))}
+            {busy && <Bubble from="assistant">{t("typing")}</Bubble>}
+            {error && (
+              <p role="alert" className="text-center text-xs text-rose-deep">
+                {error}
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto border-t border-sand bg-white px-3 pt-3">
+            {QUICK.map((key) => (
+              <button
+                key={key}
+                type="button"
+                disabled={busy}
+                onClick={() => void send(t(`quick.${key}`))}
+                className="shrink-0 rounded-full border border-rose-dark px-3 py-1.5 text-xs font-medium text-rose-dark transition hover:bg-blush disabled:opacity-50"
+              >
+                {t(`quick.${key}`)}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={submit} className="flex gap-2 bg-white p-3">
+            <input
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={1000}
+              placeholder={t("placeholder")}
+              aria-label={t("placeholder")}
+              className="min-h-11 flex-1 rounded-full border border-sand bg-cream px-4 outline-none focus:border-rose-dark"
+            />
+            <button
+              type="submit"
+              disabled={busy || !draft.trim()}
+              className="min-h-11 rounded-full bg-rose-dark px-4 text-sm font-semibold text-white transition hover:bg-rose-deep disabled:opacity-50"
+            >
+              {t("send")}
+            </button>
+          </form>
+        </section>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-label={open ? t("close") : t("open")}
+        className="grid size-14 place-items-center rounded-full bg-rose-dark text-2xl text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-rose-deep"
+      >
+        {open ? "✕" : "💬"}
+      </button>
+    </div>
+  );
+}
+
+function Bubble({
+  from,
+  children,
+}: {
+  readonly from: Turn["role"];
+  readonly children: string;
+}) {
+  return (
+    <p
+      className={cn(
+        "max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 leading-relaxed",
+        from === "user"
+          ? "ms-auto rounded-ee-sm bg-rose-dark text-white"
+          : "me-auto rounded-es-sm bg-white text-ink shadow-sm",
+      )}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** Sends the latest turns, starting with a visitor message as the API needs. */
+function trimHistory(turns: readonly Turn[]): Turn[] {
+  const recent = turns.slice(-MAX_HISTORY);
+  const start = recent.findIndex((turn) => turn.role === "user");
+  return recent.slice(start);
+}

@@ -10,6 +10,7 @@ import { useReducer, useState } from "react";
 import { formatDate, formatTime, type Locale, type Service } from "@/shared";
 import { bookingReducer, initialState } from "./booking-state";
 import { DetailsForm } from "./details-form";
+import { InView } from "./parts";
 import { ServiceStep } from "./service-step";
 import { StaffStep } from "./staff-step";
 import { Success } from "./success";
@@ -70,16 +71,18 @@ function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {
         </p>
       )}
       {service && staff && start && (
-        <DetailsForm
-          apiUrl={apiUrl}
-          choice={{ serviceId: service.id, staffId: staff.id, start }}
-          summary={`${service.name} · ${staff.name} · ${formatDate(start, locale)} · ${formatTime(start, locale)}`}
-          onDone={(confirmation) => dispatch({ type: "done", confirmation })}
-          onTaken={() => {
-            dispatch({ type: "taken" });
-            queryClient.invalidateQueries({ queryKey: ["slots"] });
-          }}
-        />
+        <InView>
+          <DetailsForm
+            apiUrl={apiUrl}
+            choice={{ serviceId: service.id, staffId: staff.id, start }}
+            summary={`${service.name} · ${staff.name} · ${formatDate(start, locale)} · ${formatTime(start, locale)}`}
+            onDone={(confirmation) => dispatch({ type: "done", confirmation })}
+            onTaken={() => {
+              dispatch({ type: "taken" });
+              queryClient.invalidateQueries({ queryKey: ["slots"] });
+            }}
+          />
+        </InView>
       )}
     </>
   );

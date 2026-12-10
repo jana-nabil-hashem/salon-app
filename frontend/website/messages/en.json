@@ -4,7 +4,7 @@
     "description": "Salon Jana is a hair, nails and beauty salon in Tripoli, Lebanon. Choose your service and stylist, then book a time that suits you."
   },
   "common": {
-    "brand": "Salon JanaS",
+    "brand": "Salon Jana",
     "bookNow": "Book now",
     "skip": "Skip to main content",
     "location": "Tripoli, Lebanon"
@@ -26,7 +26,16 @@
     "minutes": "{count} min"
   },
   "hours": {
-    "closed": "Closed"
+    "closed": "Closed",
+    "today": "Today",
+    "openNow": "Open now",
+    "closedNow": "Closed now",
+    "closesAt": "Closes at {time}",
+    "opensToday": "Opens today at {time}",
+    "opensTomorrow": "Opens tomorrow at {time}",
+    "opensOn": "Opens {day} at {time}",
+    "visit": "We would love to see you",
+    "book": "Book your visit"
   },
   "content": {
     "unavailable": "This page cannot be loaded right now. Please try again soon."
@@ -59,7 +68,8 @@
       "too_many": "Too many attempts. Please wait a while and try again.",
       "failed": "Something went wrong. Please try again.",
       "unknown_result": "We could not confirm whether your booking was saved. Please contact the salon before trying again."
-    }
+    },
+    "change": "Change"
   },
   "notFound": {
     "title": "Page not found",
@@ -69,5 +79,25 @@
   "error": {
     "title": "Something went wrong",
     "retry": "Try again"
+  },
+  "chat": {
+    "title": "Salon assistant",
+    "subtitle": "Ask about services, prices and hours",
+    "welcome": "Hi! How can I help you today? Ask me about our services, prices, team or opening hours.",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "open": "Open chat",
+    "close": "Close chat",
+    "typing": "Typing…",
+    "error": "Sorry, the assistant is not available right now. Please try again later.",
+    "busy": "Too many messages. Please try again in a little while.",
+    "quick": {
+      "services": "Services & prices",
+      "hours": "Opening hours",
+      "location": "Location",
+      "contact": "Contact us",
+      "team": "Our team",
+      "book": "Book an appointment"
+    }
   }
 }

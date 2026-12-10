@@ -35,7 +35,8 @@ describe("freeStartTimes", () => {
   });
 
   it("should be closed on a weekday without hours", () => {
-    expect(freeStartTimes({ ...rules, date: "2026-12-05" })).toEqual([]);
+    // 2026-12-06 is a Sunday.
+    expect(freeStartTimes({ ...rules, date: "2026-12-06" })).toEqual([]);
   });
 
   it.each([

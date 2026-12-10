@@ -22,7 +22,7 @@ export function StaffStep(props: StaffStepProps) {
   });
 
   return (
-    <Step title={t("chooseStaff")}>
+    <Step title={t("chooseStaff")} scrollOnShow>
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
