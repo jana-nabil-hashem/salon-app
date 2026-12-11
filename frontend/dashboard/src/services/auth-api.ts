@@ -8,11 +8,28 @@ const sessionSchema = z.object({
     email: z.string(),
     firstName: z.string(),
     lastName: z.string(),
-    role: z.object({ name: z.string(), isSuper: z.boolean() }),
+    role: z.object({
+      name: z.string(),
+      isSuper: z.boolean(),
+      privileges: z
+        .array(z.object({ resource: z.string(), read: z.boolean() }))
+        .default([]),
+    }),
+    // Set for a stylist's account: the backend shows only her bookings.
+    staffId: z.string().nullable().default(null),
   }),
 });
 
 export type Session = z.infer<typeof sessionSchema>;
+
+/** Whether the signed-in account may open a CMS area ("super": owners only). */
+export function canOpen(session: Session | null | undefined, area: string) {
+  const role = session?.admin.role;
+  if (!role) return false;
+  if (role.isSuper) return true;
+  if (area === "super") return false;
+  return role.privileges.some((p) => p.resource === area && p.read);
+}
 
 /** A failed sign-in request. `status` is 0 when the backend is unreachable. */
 export class AuthError extends Error {

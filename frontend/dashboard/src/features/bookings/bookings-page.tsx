@@ -9,19 +9,77 @@ import {
   QUIET,
 } from "@/components/ui/kit";
 import { Pager } from "@/components/ui/list-kit";
+import { useSession } from "@/features/auth/use-session";
+import { staffSchema } from "@/features/team/staff-model";
 import { salonDayStart } from "@/lib/format";
+import { canOpen } from "@/services/auth-api";
 import { useAdminList } from "@/services/resource";
 import { bookingSchema, STATUS_LABELS } from "./booking-api";
 import { BookingCard } from "./booking-card";
 
 const FIELD = "grid gap-1 text-xs text-ink-soft";
 
+/** Filters by one stylist, or by everyone with a role (such as Nail artist). */
+function StaffFilters(props: {
+  readonly staffId: string;
+  readonly role: string;
+  readonly onStaff: (value: string) => void;
+  readonly onRole: (value: string) => void;
+}) {
+  const team = useAdminList("staff", staffSchema, { limit: "100" });
+  const members = team.data?.data ?? [];
+  const roles = [
+    ...new Set(members.map((m) => m.role.en.trim()).filter(Boolean)),
+  ].sort();
+
+  return (
+    <div className="grid gap-3 md:col-span-4 md:grid-cols-2">
+      <label className={FIELD}>
+        Stylist
+        <select
+          className={INPUT}
+          value={props.staffId}
+          onChange={(e) => props.onStaff(e.target.value)}
+        >
+          <option value="">Everyone</option>
+          {members.map((member) => (
+            <option key={member._id} value={member._id}>
+              {member.name.en || member.name.ar}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={FIELD}>
+        Role
+        <select
+          className={INPUT}
+          value={props.role}
+          // One stylist already has one role, so a role clears the stylist.
+          disabled={Boolean(props.staffId)}
+          onChange={(e) => props.onRole(e.target.value)}
+        >
+          <option value="">All roles</option>
+          {roles.map((role) => (
+            <option key={role} value={role}>
+              {role}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 export function BookingsPage() {
   // Filters live in the address, so they survive reload and can be shared.
   const [params, setParams] = useSearchParams();
   const read = (key: string) => params.get(key) ?? "";
   const [term, status, day] = [read("term"), read("status"), read("day")];
+  const [staffId, role] = [read("staffId"), read("role")];
   const page = Number(read("page")) || 1;
+  const { data: session } = useSession();
+  // A stylist's account only ever gets her own bookings from the server.
+  const ownOnly = Boolean(session?.admin.staffId);
   const set = (key: string, value: string) =>
     setParams(
       (current) => {
@@ -36,13 +94,15 @@ export function BookingsPage() {
     page: String(page),
     term,
     status,
+    staffId: ownOnly ? "" : staffId,
+    role: ownOnly ? "" : role,
     from: day ? salonDayStart(day) : "",
     to: day ? salonDayStart(day, 1) : "",
   });
 
   return (
     <div className="animate-rise grid gap-4">
-      <PageTitle title="Bookings">
+      <PageTitle title={ownOnly ? "My bookings" : "Bookings"}>
         <Link to="/bookings/new" className={PRIMARY}>
           New booking
         </Link>
@@ -91,6 +151,14 @@ export function BookingsPage() {
         >
           Clear
         </button>
+        {!ownOnly && canOpen(session, "staff") && (
+          <StaffFilters
+            staffId={staffId}
+            role={role}
+            onStaff={(value) => set("staffId", value)}
+            onRole={(value) => set("role", value)}
+          />
+        )}
       </div>
       {list.isPending ? (
         <Loading />

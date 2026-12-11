@@ -62,6 +62,8 @@ export interface AdminDocument {
   lastName: string;
   passwordHash: string;
   type: Types.ObjectId;
+  /** A stylist's account: it sees and manages only this stylist's bookings. */
+  staff?: Types.ObjectId | null;
   isActive: boolean;
   isDeleted: boolean;
 }
@@ -79,6 +81,7 @@ const adminSchema = new Schema<AdminDocument>(
     lastName: { type: String, required: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
     type: { type: Schema.Types.ObjectId, ref: "AdminType", required: true },
+    staff: { type: Schema.Types.ObjectId, ref: "StaffMember", default: null },
     isActive: { type: Boolean, default: true },
     isDeleted: flag,
   },

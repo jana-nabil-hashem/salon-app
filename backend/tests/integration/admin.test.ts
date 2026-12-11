@@ -23,6 +23,7 @@ import { BookingModel } from "../../src/models/booking.model";
 import { PageModel } from "../../src/models/content.model";
 import { ContactMessageModel } from "../../src/models/form.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
+import { StaffMemberModel } from "../../src/models/staff-member.model";
 import { salonInstant } from "../../src/utils/slots";
 import {
   nextWorkingDay,
@@ -160,6 +161,107 @@ describe("roles", () => {
     );
     expect((await desk.as("get", "/bookings")).status).toBe(403);
     expect((await desk.as("get", "/admins")).status).toBe(403);
+  });
+
+  describe("stylist accounts", () => {
+    const stylistLogin = {
+      email: "rima@example.com",
+      password: "rima-long-password",
+    };
+    const start = () =>
+      new Date(salonInstant(nextWorkingDay(), 600)).toISOString();
+
+    /** Rima (staff 1) has one booking and Lina (staff 2, Nail artist) another. */
+    async function setUp() {
+      const owner = await signIn();
+      const role = await owner.as("post", "/roles").send({
+        name: "Stylist",
+        privileges: [
+          {
+            resource: "bookings",
+            read: true,
+            write: true,
+            update: true,
+            delete: false,
+          },
+        ],
+      });
+      await owner.as("post", "/admins").send({
+        ...stylistLogin,
+        firstName: "Rima",
+        lastName: "Stylist",
+        type: role.body.data._id,
+        staff: ids.staffId,
+      });
+      await request(owner.app)
+        .post("/api/v1/bookings")
+        .send({
+          ...ids,
+          start: start(),
+          name: "Rima Customer",
+          phone: "70000000",
+          email: "a@example.com",
+        });
+      const rimas = await BookingModel.findOne().orFail();
+      const lina = await StaffMemberModel.findOneAndUpdate(
+        { legacyId: 2 },
+        { role: { en: "Nail artist", ar: "فنانة أظافر" } },
+        { new: true },
+      ).orFail();
+      const { _id, ...copy } = rimas.toObject();
+      const linas = await BookingModel.create({
+        ...copy,
+        staff: lina._id,
+        customer: { ...copy.customer, name: "Lina Customer" },
+      });
+      const stylist = await signIn(owner.app, stylistLogin);
+      return { owner, stylist, rimas, linas, lina };
+    }
+
+    it("should show a stylist only her own bookings", async () => {
+      const { owner, stylist, linas } = await setUp();
+
+      const mine = await stylist.as("get", "/bookings");
+      const all = await owner.as("get", "/bookings");
+
+      expect(mine.body.meta.total).toBe(1);
+      expect(mine.body.data[0].customer.name).toBe("Rima Customer");
+      expect(all.body.meta.total).toBe(2);
+      expect((await stylist.as("get", `/bookings/${linas._id}`)).status).toBe(
+        404,
+      );
+      const cancel = await stylist
+        .as("patch", `/bookings/${linas._id}`)
+        .send({ status: "cancelled" });
+      expect(cancel.status).toBe(404);
+    });
+
+    it("should not let a stylist pick another stylist's bookings", async () => {
+      const { stylist, lina } = await setUp();
+
+      const res = await stylist.as("get", `/bookings?staffId=${lina._id}`);
+      const walkIn = await stylist.as("post", "/bookings").send({
+        serviceId: ids.serviceId,
+        staffId: String(lina._id),
+        start: start(),
+        name: "Walk In",
+        phone: "70000001",
+        email: "b@example.com",
+      });
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0].customer.name).toBe("Rima Customer");
+      expect(walkIn.status).toBe(403);
+    });
+
+    it("should filter the owner's bookings by stylist role", async () => {
+      const { owner } = await setUp();
+
+      const res = await owner.as("get", "/bookings?role=nail%20artist");
+
+      expect(res.body.meta.total).toBe(1);
+      expect(res.body.data[0].customer.name).toBe("Lina Customer");
+    });
   });
 
   it("should not let the super role be edited", async () => {

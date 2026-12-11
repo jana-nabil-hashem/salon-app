@@ -8,6 +8,7 @@ import {
   RESOURCES,
   RefreshTokenModel,
 } from "../models/admin.model";
+import { StaffMemberModel } from "../models/staff-member.model";
 import { AppError } from "../utils/app-error";
 import { validate } from "../validators/booking.validator";
 import {
@@ -27,6 +28,8 @@ const adminSchema = z.strictObject({
   lastName: name,
   password: z.string().min(12, "Use at least 12 characters").max(72),
   type: objectId,
+  // A stylist's account sees only this stylist's bookings; null for none.
+  staff: objectId.nullable().optional(),
   isActive: z.boolean().optional(),
 });
 const flags = Object.fromEntries(
@@ -46,6 +49,12 @@ async function assertRole(id: string): Promise<void> {
   }
 }
 
+async function assertStaff(id: string | null | undefined): Promise<void> {
+  if (id && !(await StaffMemberModel.exists({ _id: id, isDeleted: false }))) {
+    throw new AppError("Stylist not found", 422);
+  }
+}
+
 /** Admin accounts: super admins only, so nobody can raise their own access. */
 export function adminsRouter(): Router {
   const router = Router();
@@ -58,6 +67,7 @@ export function adminsRouter(): Router {
   router.post("/", async (req, res) => {
     const { password, ...input } = validate(adminSchema, req.body);
     await assertRole(input.type);
+    await assertStaff(input.staff);
     const created = await AdminModel.create({
       ...input,
       passwordHash: await hashPassword(password),
@@ -79,6 +89,7 @@ export function adminsRouter(): Router {
       );
     }
     if (input.type) await assertRole(input.type);
+    await assertStaff(input.staff);
     const data = await AdminModel.findOneAndUpdate(
       { _id: id, isDeleted: false },
       {

@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 import { AppLayout } from "@/components/layout/app-layout";
 import { NotFoundState, PendingPage, RouteError } from "@/components/ui/states";
 import { PAGES } from "@/constants/pages";
+import { AccountsPage } from "@/features/accounts/accounts-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { RequireAuth } from "@/features/auth/require-auth";
 import { BookingsPage } from "@/features/bookings/bookings-page";
@@ -24,6 +25,7 @@ const CONNECTED: Partial<Record<string, ReactNode>> = {
   "/services": <ServicesList />,
   "/team": <TeamList />,
   "/hours": <HoursPage />,
+  "/accounts": <AccountsPage />,
 };
 
 export const router = createBrowserRouter([

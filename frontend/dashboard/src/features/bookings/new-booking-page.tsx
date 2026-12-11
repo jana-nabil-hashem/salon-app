@@ -10,13 +10,15 @@ import {
   PRIMARY,
   QUIET,
 } from "@/components/ui/kit";
-import { serviceSchema } from "@/features/services/service-model";
+import { useSession } from "@/features/auth/use-session";
 import { formatSalonTime } from "@/lib/format";
-import { useAdminList } from "@/services/resource";
 import { BOOKING_WINDOW_DAYS, toSalonDay, upcomingSalonDays } from "@/shared";
 import { publicData, useCreateBooking } from "./booking-api";
 
 const staffList = z.array(z.object({ id: z.string(), name: z.string() }));
+const catalogSchema = z.object({
+  services: z.array(z.object({ id: z.string(), name: z.string() })),
+});
 const slotList = z.array(z.object({ start: z.string() }));
 const FIELD = "grid gap-1 text-sm font-semibold";
 const EMPTY = {
@@ -34,12 +36,22 @@ export function NewBookingPage() {
   const [form, setForm] = useState(EMPTY);
   const navigate = useNavigate();
   const create = useCreateBooking();
-  const services = useAdminList("services", serviceSchema, { limit: "100" });
+  // The public catalog (active services), so a stylist's role needs no
+  // access to the Services section to add a walk-in.
+  const services = useQuery({
+    queryKey: ["bookings", "catalog"],
+    queryFn: () => publicData("catalog?lang=en", catalogSchema),
+  });
   const { serviceId, staffId, day } = form;
+  const { data: session } = useSession();
+  const ownStaffId = session?.admin.staffId ?? null;
   const staff = useQuery({
     queryKey: ["bookings", "staff", serviceId],
     queryFn: () => publicData(`services/${serviceId}/staff`, staffList),
     enabled: serviceId !== "",
+    // A stylist adds bookings for herself only.
+    select: (members) =>
+      ownStaffId ? members.filter((m) => m.id === ownStaffId) : members,
   });
   const slots = useQuery({
     queryKey: ["bookings", "slots", serviceId, staffId, day],
@@ -85,13 +97,11 @@ export function NewBookingPage() {
             }
           >
             <option value="">Choose…</option>
-            {services.data?.data
-              .filter((s) => s.isActive)
-              .map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name.en}
-                </option>
-              ))}
+            {services.data?.services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
           </select>
         </label>
         <label className={FIELD}>
