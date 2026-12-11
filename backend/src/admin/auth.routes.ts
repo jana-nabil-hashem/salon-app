@@ -16,10 +16,14 @@ const loginSchema = z.object({
 /** Sign in, renew, sign out and "who am I" for the CMS. */
 export function authRouter(env: Env): Router {
   const router = Router();
+  // Online, the CMS and the API are on different sites (vercel.app and
+  // onrender.com), so the cookie must be allowed cross-site. CORS allows only
+  // the exact CMS origin, so other sites still cannot read the response.
+  const production = env.NODE_ENV === "production";
   const cookie = {
     httpOnly: true,
-    sameSite: "strict",
-    secure: env.NODE_ENV === "production",
+    sameSite: production ? "none" : "strict",
+    secure: production,
     path: "/api/v1/admin/auth",
   } as const;
 

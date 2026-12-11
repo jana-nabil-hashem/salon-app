@@ -23,6 +23,9 @@ export function createApp(
   mailer: Mailer | null = createMailer(env),
 ): Express {
   const app = express();
+  // Online the API runs behind the host's proxy: use the visitor's address
+  // (from X-Forwarded-For) for rate limits.
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 
   app.use(requestLog);
   app.use(helmet());
