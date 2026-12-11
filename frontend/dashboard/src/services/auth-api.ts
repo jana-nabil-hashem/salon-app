@@ -51,9 +51,12 @@ async function post(path: string, body?: object): Promise<Response> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => {
-    throw new AuthError(0);
+    // Generous: a slow database connection can make sign-in take a while.
+    signal: AbortSignal.timeout(45_000),
+  }).catch((error: unknown) => {
+    // 408: the backend answered too slowly; 0: it could not be reached.
+    const slow = error instanceof DOMException && error.name === "TimeoutError";
+    throw new AuthError(slow ? 408 : 0);
   });
   if (!response.ok) throw new AuthError(response.status);
   return response;
