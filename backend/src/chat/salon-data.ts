@@ -23,9 +23,15 @@ export interface SalonData {
   address: string;
   contact: { label: string; value: string }[];
   hours: { day: string; hours: string | null }[];
+  /** Opening times by weekday (0 = Sunday), "HH:mm" in salon time. */
+  openingHours: { day: number; opens: string; closes: string }[];
+  /** Closed dates, "YYYY-MM-DD" in salon time. */
   holidays: string[];
   services: {
+    id: string;
     names: string[];
+    /** The category in every language, to match questions like "nails". */
+    categoryNames: string[];
     name: string;
     category: string;
     price: number;
@@ -65,9 +71,16 @@ export async function loadSalon(locale: Locale): Promise<SalonData> {
       const open = settings?.openingHours.find((h) => h.day === index);
       return { day, hours: open ? `${open.opens} - ${open.closes}` : null };
     }),
+    openingHours: (settings?.openingHours ?? []).map(
+      ({ day, opens, closes }) => ({ day, opens, closes }),
+    ),
     holidays: settings?.holidays ?? [],
     services: services.map((s) => ({
+      id: String(s._id),
       names: [s.name.en, s.name.ar].filter((n): n is string => !!n),
+      categoryNames: [s.category?.en, s.category?.ar].filter(
+        (n): n is string => !!n,
+      ),
       name: localize(s.name, locale),
       category: localize(s.category, locale),
       price: s.price,
