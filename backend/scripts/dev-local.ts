@@ -20,7 +20,10 @@ const server = await MongoMemoryReplSet.create({
 });
 process.env.MONGODB_URI = server.getUri("salon_jana");
 const emailsOn = process.env.LOCAL_EMAILS === "on";
-if (!emailsOn) process.env.GMAIL_APP_PASSWORD = "";
+if (!emailsOn) {
+  process.env.GMAIL_APP_PASSWORD = "";
+  process.env.BREVO_API_KEY = "";
+}
 
 await connectDatabase(process.env.MONGODB_URI);
 await seedSalon(

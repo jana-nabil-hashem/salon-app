@@ -10,11 +10,27 @@ export interface Mail extends EmailContent {
 /** Sends one email. It rejects if the email could not be sent. */
 export type Mailer = (mail: Mail) => Promise<void>;
 
-/** Returns a Gmail mailer, or null when email settings are missing. */
+const SENDER_NAME = "Salon Jana";
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+
+/**
+ * Returns a Brevo mailer when BREVO_API_KEY is set, otherwise a Gmail mailer,
+ * or null when email settings are missing.
+ */
 export function createMailer(env: Env): Mailer | null {
+  if (env.BREVO_API_KEY) {
+    const from = env.MAIL_FROM ?? env.GMAIL_USER;
+    if (!from) {
+      logger.warn("Email is off: BREVO_API_KEY is set but MAIL_FROM is not");
+      return null;
+    }
+    return brevoMailer(env.BREVO_API_KEY, from);
+  }
   const { GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = env;
   if (!user || !pass) {
-    logger.warn("Email is off: GMAIL_USER or GMAIL_APP_PASSWORD is not set");
+    logger.warn(
+      "Email is off: set BREVO_API_KEY, or GMAIL_USER and GMAIL_APP_PASSWORD",
+    );
     return null;
   }
   const transporter = nodemailer.createTransport({
@@ -24,6 +40,29 @@ export function createMailer(env: Env): Mailer | null {
     socketTimeout: 20_000,
   });
   return async (mail) => {
-    await transporter.sendMail({ from: `Salon Jana <${user}>`, ...mail });
+    await transporter.sendMail({ from: `${SENDER_NAME} <${user}>`, ...mail });
+  };
+}
+
+/** Sends through Brevo's HTTPS API (port 443, open on every host). */
+function brevoMailer(apiKey: string, from: string): Mailer {
+  return async (mail) => {
+    const res = await fetch(BREVO_URL, {
+      method: "POST",
+      headers: { "api-key": apiKey, "content-type": "application/json" },
+      body: JSON.stringify({
+        sender: { name: SENDER_NAME, email: from },
+        to: [{ email: mail.to }],
+        subject: mail.subject,
+        textContent: mail.text,
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      // Brevo's error body names the problem (e.g. unverified sender), never the key.
+      throw new Error(
+        `Brevo refused the email: ${res.status} ${await res.text()}`,
+      );
+    }
   };
 }

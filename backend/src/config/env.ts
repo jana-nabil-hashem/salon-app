@@ -15,6 +15,10 @@ const envSchema = z.object({
   GMAIL_USER: optional(z.email()),
   GMAIL_APP_PASSWORD: optional(z.string()),
   OWNER_EMAIL: optional(z.email()),
+  // Brevo sends email over HTTPS, which works where SMTP ports are blocked
+  // (such as Render's free plan). MAIL_FROM must be a sender verified in Brevo.
+  BREVO_API_KEY: optional(z.string()),
+  MAIL_FROM: optional(z.email()),
   JWT_SECRET: z.string().min(32),
   // The website chat assistant is off without it.
   ANTHROPIC_API_KEY: optional(z.string()),
