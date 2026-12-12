@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { createBrowserRouter } from "react-router";
 import { AppLayout } from "@/components/layout/app-layout";
-import { NotFoundState, PendingPage, RouteError } from "@/components/ui/states";
+import {
+  AreaGuard,
+  NotFoundState,
+  PendingPage,
+  RouteError,
+} from "@/components/ui/states";
 import { PAGES } from "@/constants/pages";
 import { AccountsPage } from "@/features/accounts/accounts-page";
 import { LoginPage } from "@/features/auth/login-page";
@@ -39,16 +44,50 @@ export const router = createBrowserRouter([
     ),
     errorElement: <RouteError />,
     children: [
+      // The backend enforces every permission; this only hides sections a
+      // role cannot use, also when someone types their address.
       ...PAGES.map((page) => ({
         path: page.path,
-        element: CONNECTED[page.path] ?? (
-          <PendingPage key={page.path} page={page} />
+        element: (
+          <AreaGuard area={page.area}>
+            {CONNECTED[page.path] ?? (
+              <PendingPage key={page.path} page={page} />
+            )}
+          </AreaGuard>
         ),
       })),
-      { path: "/pages/:id", element: <PageEditor /> },
-      { path: "/bookings/new", element: <NewBookingPage /> },
-      { path: "/services/:id", element: <ServiceEditor /> },
-      { path: "/team/:id", element: <StaffEditor /> },
+      {
+        path: "/pages/:id",
+        element: (
+          <AreaGuard area="pages">
+            <PageEditor />
+          </AreaGuard>
+        ),
+      },
+      {
+        path: "/bookings/new",
+        element: (
+          <AreaGuard area="bookings">
+            <NewBookingPage />
+          </AreaGuard>
+        ),
+      },
+      {
+        path: "/services/:id",
+        element: (
+          <AreaGuard area="services">
+            <ServiceEditor />
+          </AreaGuard>
+        ),
+      },
+      {
+        path: "/team/:id",
+        element: (
+          <AreaGuard area="staff">
+            <StaffEditor />
+          </AreaGuard>
+        ),
+      },
       { path: "*", element: <NotFoundState /> },
     ],
   },
