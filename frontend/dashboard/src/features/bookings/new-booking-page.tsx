@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import {
   CARD,
@@ -10,13 +10,15 @@ import {
   PRIMARY,
   QUIET,
 } from "@/components/ui/kit";
-import { serviceSchema } from "@/features/services/service-model";
+import { useSession } from "@/features/auth/use-session";
 import { formatSalonTime } from "@/lib/format";
-import { useAdminList } from "@/services/resource";
 import { BOOKING_WINDOW_DAYS, toSalonDay, upcomingSalonDays } from "@/shared";
 import { publicData, useCreateBooking } from "./booking-api";
 
 const staffList = z.array(z.object({ id: z.string(), name: z.string() }));
+const catalogSchema = z.object({
+  services: z.array(z.object({ id: z.string(), name: z.string() })),
+});
 const slotList = z.array(z.object({ start: z.string() }));
 const FIELD = "grid gap-1 text-sm font-semibold";
 const EMPTY = {
@@ -31,15 +33,34 @@ const EMPTY = {
 
 /** Adds a walk-in or phone booking, using the same free times as customers. */
 export function NewBookingPage() {
-  const [form, setForm] = useState(EMPTY);
+  // The calendar opens this page with the day, time and stylist clicked.
+  const [params] = useSearchParams();
+  const wantedTime = params.get("time") ?? "";
+  const days = upcomingSalonDays(BOOKING_WINDOW_DAYS, new Date());
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    day: days.includes(params.get("day") ?? "")
+      ? (params.get("day") ?? "")
+      : "",
+  }));
   const navigate = useNavigate();
   const create = useCreateBooking();
-  const services = useAdminList("services", serviceSchema, { limit: "100" });
+  // The public catalog (active services), so a stylist's role needs no
+  // access to the Services section to add a walk-in.
+  const services = useQuery({
+    queryKey: ["bookings", "catalog"],
+    queryFn: () => publicData("catalog?lang=en", catalogSchema),
+  });
   const { serviceId, staffId, day } = form;
+  const { data: session } = useSession();
+  const ownStaffId = session?.admin.staffId ?? null;
   const staff = useQuery({
     queryKey: ["bookings", "staff", serviceId],
     queryFn: () => publicData(`services/${serviceId}/staff`, staffList),
     enabled: serviceId !== "",
+    // A stylist adds bookings for herself only.
+    select: (members) =>
+      ownStaffId ? members.filter((m) => m.id === ownStaffId) : members,
   });
   const slots = useQuery({
     queryKey: ["bookings", "slots", serviceId, staffId, day],
@@ -53,7 +74,22 @@ export function NewBookingPage() {
   });
   const update = (change: Partial<typeof EMPTY>) =>
     setForm((current) => ({ ...current, ...change }));
-  const days = upcomingSalonDays(BOOKING_WINDOW_DAYS, new Date());
+  const wantedStaff = ownStaffId ?? params.get("staff") ?? "";
+
+  // Once a service is chosen, pick the stylist from the calendar if she
+  // does it, then the clicked time if it is free.
+  useEffect(() => {
+    if (staffId || !wantedStaff || !staff.data) return;
+    if (staff.data.some((m) => m.id === wantedStaff))
+      setForm((current) => ({ ...current, staffId: wantedStaff }));
+  }, [staff.data, staffId, wantedStaff]);
+  useEffect(() => {
+    if (form.start || !wantedTime || !slots.data) return;
+    const match = slots.data.find(
+      (slot) => formatSalonTime(slot.start) === wantedTime,
+    );
+    if (match) setForm((current) => ({ ...current, start: match.start }));
+  }, [slots.data, form.start, wantedTime]);
   const loadError = services.error ?? staff.error ?? slots.error;
 
   return (
@@ -70,7 +106,9 @@ export function NewBookingPage() {
           const { day: _day, ...booking } = form;
           create.mutate(booking, {
             onSuccess: () =>
-              navigate(`/bookings?day=${toSalonDay(new Date(form.start))}`),
+              navigate(
+                `/calendar?view=day&date=${toSalonDay(new Date(form.start))}`,
+              ),
           });
         }}
       >
@@ -85,13 +123,11 @@ export function NewBookingPage() {
             }
           >
             <option value="">Choose…</option>
-            {services.data?.data
-              .filter((s) => s.isActive)
-              .map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name.en}
-                </option>
-              ))}
+            {services.data?.services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
           </select>
         </label>
         <label className={FIELD}>

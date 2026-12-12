@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 interface Turn {
@@ -195,9 +196,40 @@ function Bubble({
           : "me-auto rounded-es-sm bg-white text-ink shadow-sm",
       )}
     >
-      {children}
+      {from === "assistant" ? withLinks(children) : children}
     </p>
   );
+}
+
+// The booking page (with an optional chosen service) and web addresses.
+const LINK = /(\/book(?:\?service=[\w-]+)?|https?:\/\/[^\s]+)/g;
+
+/** Makes the booking page and web addresses in a reply clickable. */
+function withLinks(text: string) {
+  return text.split(LINK).map((part, index) => {
+    const className = "font-semibold text-rose-deep underline";
+    if (part.startsWith("/book"))
+      return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder
+        <Link key={index} href={part} className={className}>
+          {part.includes("?") ? part.split("?")[0] : part}
+        </Link>
+      );
+    if (/^https?:\/\//.test(part))
+      return (
+        <a
+          // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${className} break-all`}
+        >
+          {part}
+        </a>
+      );
+    return part;
+  });
 }
 
 /** Sends the latest turns, starting with a visitor message as the API needs. */

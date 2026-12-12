@@ -17,16 +17,15 @@ const EMAIL_LABELS = {
   off: "Email was off",
 } as const;
 
-const TONES = {
+export const STATUS_TONES = {
   confirmed: "good",
   completed: "neutral",
   cancelled: "muted",
   no_show: "muted",
 } as const;
 
-/** One booking with its details and the actions allowed for its status. */
-export function BookingCard({ booking }: { readonly booking: Booking }) {
-  const [open, setOpen] = useState(false);
+/** A booking's details and the actions allowed for its status. */
+export function BookingDetails({ booking }: { readonly booking: Booking }) {
   const change = useChangeStatus();
   const resend = useResendEmail();
   const { customer, snapshot, status } = booking;
@@ -40,6 +39,104 @@ export function BookingCard({ booking }: { readonly booking: Booking }) {
     if (window.confirm(question))
       change.mutate({ id: booking._id, status: next });
   };
+
+  return (
+    <div className="grid gap-4">
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        {[
+          [
+            "Phone",
+            <a key="p" className="underline" href={`tel:${customer.phone}`}>
+              {customer.phone}
+            </a>,
+          ],
+          [
+            "Email",
+            <a
+              key="e"
+              className="break-all underline"
+              href={`mailto:${customer.email}`}
+            >
+              {customer.email}
+            </a>,
+          ],
+          ["Price", formatPrice(snapshot.price, "en")],
+          ["Language", customer.locale === "ar" ? "Arabic" : "English"],
+          ["Email status", EMAIL_LABELS[booking.emailStatus]],
+          ...booking.answers.map(
+            (answer) => [answer.label, answer.value] as const,
+          ),
+        ].map(([label, value]) => (
+          <div key={String(label)}>
+            <dt className="text-ink-soft">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {status === "confirmed" && (
+        <div className="flex flex-wrap gap-2">
+          {started ? (
+            <>
+              <button
+                type="button"
+                className={PRIMARY}
+                disabled={busy}
+                onClick={() =>
+                  apply("completed", "Mark this booking as completed?")
+                }
+              >
+                Completed
+              </button>
+              <button
+                type="button"
+                className={OUTLINE}
+                disabled={busy}
+                onClick={() =>
+                  apply("no_show", "Mark the customer as a no-show?")
+                }
+              >
+                No-show
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={QUIET}
+              disabled={busy}
+              onClick={() => resend.mutate(booking._id)}
+            >
+              Send emails again
+            </button>
+          )}
+          <button
+            type="button"
+            className={OUTLINE}
+            disabled={busy}
+            onClick={() =>
+              apply(
+                "cancelled",
+                "Cancel this booking and free the time?\n\nThe customer is NOT emailed. Contact them yourself.",
+              )
+            }
+          >
+            Cancel booking
+          </button>
+        </div>
+      )}
+      <output className="text-sm">
+        {resend.isSuccess && "Email attempt finished. Check the email status."}
+      </output>
+      {(change.isError || resend.isError) && (
+        <ErrorNote error={change.error ?? resend.error} />
+      )}
+    </div>
+  );
+}
+
+/** One booking in a list; opens to show its details. */
+export function BookingCard({ booking }: { readonly booking: Booking }) {
+  const [open, setOpen] = useState(false);
+  const { customer, snapshot, status } = booking;
 
   return (
     <li className={CARD}>
@@ -57,98 +154,11 @@ export function BookingCard({ booking }: { readonly booking: Booking }) {
             {customer.name} · {snapshot.serviceName} · {snapshot.staffName}
           </span>
         </span>
-        <Badge tone={TONES[status]}>{STATUS_LABELS[status]}</Badge>
+        <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
       </button>
       {open && (
-        <div className="animate-rise mt-4 grid gap-4 border-t border-sand pt-4">
-          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {[
-              [
-                "Phone",
-                <a key="p" className="underline" href={`tel:${customer.phone}`}>
-                  {customer.phone}
-                </a>,
-              ],
-              [
-                "Email",
-                <a
-                  key="e"
-                  className="break-all underline"
-                  href={`mailto:${customer.email}`}
-                >
-                  {customer.email}
-                </a>,
-              ],
-              ["Price", formatPrice(snapshot.price, "en")],
-              ["Language", customer.locale === "ar" ? "Arabic" : "English"],
-              ["Email status", EMAIL_LABELS[booking.emailStatus]],
-              ...booking.answers.map(
-                (answer) => [answer.label, answer.value] as const,
-              ),
-            ].map(([label, value]) => (
-              <div key={String(label)}>
-                <dt className="text-ink-soft">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {status === "confirmed" && (
-            <div className="flex flex-wrap gap-2">
-              {started ? (
-                <>
-                  <button
-                    type="button"
-                    className={PRIMARY}
-                    disabled={busy}
-                    onClick={() =>
-                      apply("completed", "Mark this booking as completed?")
-                    }
-                  >
-                    Completed
-                  </button>
-                  <button
-                    type="button"
-                    className={OUTLINE}
-                    disabled={busy}
-                    onClick={() =>
-                      apply("no_show", "Mark the customer as a no-show?")
-                    }
-                  >
-                    No-show
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className={QUIET}
-                  disabled={busy}
-                  onClick={() => resend.mutate(booking._id)}
-                >
-                  Send emails again
-                </button>
-              )}
-              <button
-                type="button"
-                className={OUTLINE}
-                disabled={busy}
-                onClick={() =>
-                  apply(
-                    "cancelled",
-                    "Cancel this booking and free the time?\n\nThe customer is NOT emailed. Contact them yourself.",
-                  )
-                }
-              >
-                Cancel booking
-              </button>
-            </div>
-          )}
-          <output className="text-sm">
-            {resend.isSuccess &&
-              "Email attempt finished. Check the email status."}
-          </output>
-          {(change.isError || resend.isError) && (
-            <ErrorNote error={change.error ?? resend.error} />
-          )}
+        <div className="animate-rise mt-4 border-t border-sand pt-4">
+          <BookingDetails booking={booking} />
         </div>
       )}
     </li>

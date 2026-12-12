@@ -8,11 +8,28 @@ const sessionSchema = z.object({
     email: z.string(),
     firstName: z.string(),
     lastName: z.string(),
-    role: z.object({ name: z.string(), isSuper: z.boolean() }),
+    role: z.object({
+      name: z.string(),
+      isSuper: z.boolean(),
+      privileges: z
+        .array(z.object({ resource: z.string(), read: z.boolean() }))
+        .default([]),
+    }),
+    // Set for a stylist's account: the backend shows only her bookings.
+    staffId: z.string().nullable().default(null),
   }),
 });
 
 export type Session = z.infer<typeof sessionSchema>;
+
+/** Whether the signed-in account may open a CMS area ("super": owners only). */
+export function canOpen(session: Session | null | undefined, area: string) {
+  const role = session?.admin.role;
+  if (!role) return false;
+  if (role.isSuper) return true;
+  if (area === "super") return false;
+  return role.privileges.some((p) => p.resource === area && p.read);
+}
 
 /** A failed sign-in request. `status` is 0 when the backend is unreachable. */
 export class AuthError extends Error {
@@ -34,9 +51,12 @@ async function post(path: string, body?: object): Promise<Response> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => {
-    throw new AuthError(0);
+    // Generous: a slow database connection can make sign-in take a while.
+    signal: AbortSignal.timeout(45_000),
+  }).catch((error: unknown) => {
+    // 408: the backend answered too slowly; 0: it could not be reached.
+    const slow = error instanceof DOMException && error.name === "TimeoutError";
+    throw new AuthError(slow ? 408 : 0);
   });
   if (!response.ok) throw new AuthError(response.status);
   return response;

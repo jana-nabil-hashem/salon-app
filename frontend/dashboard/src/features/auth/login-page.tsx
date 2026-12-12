@@ -26,6 +26,8 @@ function errorText(error: unknown): string {
     return "Too many attempts. Wait 15 minutes and try again.";
   if (status === 0)
     return "Cannot reach the backend. Check that it is running.";
+  if (status === 408)
+    return "The server is taking too long, probably a slow database connection. Please try again.";
   return "Sign-in failed. Please try again.";
 }
 

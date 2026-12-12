@@ -30,6 +30,8 @@ export interface SessionAdmin {
   firstName: string;
   lastName: string;
   role: Pick<AdminTypeDocument, "name" | "isSuper" | "privileges">;
+  /** Set for a stylist's account (never for a super admin): their bookings only. */
+  staffId: string | null;
 }
 
 /** Returns an active admin with an active role, or null. */
@@ -57,6 +59,7 @@ export async function findSessionAdmin(
     firstName,
     lastName,
     role: { name, isSuper, privileges },
+    staffId: admin.staff && !isSuper ? String(admin.staff) : null,
   };
 }
 
