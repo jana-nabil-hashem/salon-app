@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import {
   CARD,
@@ -33,7 +33,16 @@ const EMPTY = {
 
 /** Adds a walk-in or phone booking, using the same free times as customers. */
 export function NewBookingPage() {
-  const [form, setForm] = useState(EMPTY);
+  // The calendar opens this page with the day, time and stylist clicked.
+  const [params] = useSearchParams();
+  const wantedTime = params.get("time") ?? "";
+  const days = upcomingSalonDays(BOOKING_WINDOW_DAYS, new Date());
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    day: days.includes(params.get("day") ?? "")
+      ? (params.get("day") ?? "")
+      : "",
+  }));
   const navigate = useNavigate();
   const create = useCreateBooking();
   // The public catalog (active services), so a stylist's role needs no
@@ -65,7 +74,22 @@ export function NewBookingPage() {
   });
   const update = (change: Partial<typeof EMPTY>) =>
     setForm((current) => ({ ...current, ...change }));
-  const days = upcomingSalonDays(BOOKING_WINDOW_DAYS, new Date());
+  const wantedStaff = ownStaffId ?? params.get("staff") ?? "";
+
+  // Once a service is chosen, pick the stylist from the calendar if she
+  // does it, then the clicked time if it is free.
+  useEffect(() => {
+    if (staffId || !wantedStaff || !staff.data) return;
+    if (staff.data.some((m) => m.id === wantedStaff))
+      setForm((current) => ({ ...current, staffId: wantedStaff }));
+  }, [staff.data, staffId, wantedStaff]);
+  useEffect(() => {
+    if (form.start || !wantedTime || !slots.data) return;
+    const match = slots.data.find(
+      (slot) => formatSalonTime(slot.start) === wantedTime,
+    );
+    if (match) setForm((current) => ({ ...current, start: match.start }));
+  }, [slots.data, form.start, wantedTime]);
   const loadError = services.error ?? staff.error ?? slots.error;
 
   return (
@@ -82,7 +106,9 @@ export function NewBookingPage() {
           const { day: _day, ...booking } = form;
           create.mutate(booking, {
             onSuccess: () =>
-              navigate(`/bookings?day=${toSalonDay(new Date(form.start))}`),
+              navigate(
+                `/calendar?view=day&date=${toSalonDay(new Date(form.start))}`,
+              ),
           });
         }}
       >

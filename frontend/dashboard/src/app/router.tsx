@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { AppLayout } from "@/components/layout/app-layout";
 import {
   AreaGuard,
@@ -11,8 +11,10 @@ import { PAGES } from "@/constants/pages";
 import { AccountsPage } from "@/features/accounts/accounts-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { RequireAuth } from "@/features/auth/require-auth";
+import { useSession } from "@/features/auth/use-session";
 import { BookingsPage } from "@/features/bookings/bookings-page";
 import { NewBookingPage } from "@/features/bookings/new-booking-page";
+import { CalendarPage } from "@/features/calendar/calendar-page";
 import { HoursPage } from "@/features/hours/hours-page";
 import { MediaPage } from "@/features/media/media-page";
 import { OverviewPage } from "@/features/overview/overview-page";
@@ -21,11 +23,22 @@ import { PagesList } from "@/features/pages/pages-list";
 import { ServiceEditor, ServicesList } from "@/features/services/service-pages";
 import { StaffEditor, TeamList } from "@/features/team/team-pages";
 
+/** Stylists start on their calendar; owners on the overview. */
+function Home() {
+  const { data: session } = useSession();
+  return session?.admin.staffId ? (
+    <Navigate to="/calendar" replace />
+  ) : (
+    <OverviewPage />
+  );
+}
+
 // Pages already connected to the backend; the rest show what is planned.
 const CONNECTED: Partial<Record<string, ReactNode>> = {
   "/pages": <PagesList />,
   "/media": <MediaPage />,
-  "/": <OverviewPage />,
+  "/": <Home />,
+  "/calendar": <CalendarPage />,
   "/bookings": <BookingsPage />,
   "/services": <ServicesList />,
   "/team": <TeamList />,

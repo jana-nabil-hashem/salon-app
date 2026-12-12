@@ -13,6 +13,7 @@ export type Status = keyof typeof STATUS_LABELS;
 
 export const bookingSchema = z.object({
   _id: z.string(),
+  staff: z.string().optional(),
   start: z.string(),
   end: z.string(),
   status: z.enum(["confirmed", "completed", "cancelled", "no_show"]),
