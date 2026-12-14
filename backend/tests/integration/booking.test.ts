@@ -330,3 +330,27 @@ describe("the customer's manage link", () => {
     });
   });
 });
+
+describe("any available stylist", () => {
+  it("should offer times when anyone is free and give them to a free stylist", async () => {
+    await StaffMemberModel.updateOne(
+      { "name.en": "Lea" },
+      { $push: { services: ids.serviceId } },
+    );
+    const { app, book } = setup();
+    expect((await book()).status).toBe(201); // Sam at 10:00
+
+    const free = await request(app)
+      .get("/api/v1/availability")
+      .query({ serviceId: ids.serviceId, staffId: "any", date });
+    expect(free.body.data.map((s: { start: string }) => s.start)).toContain(
+      at(10),
+    );
+
+    const second = await book({ staffId: "any", email: "two@example.com" });
+    expect(second.status).toBe(201);
+    expect(second.body.data.staffName).toBe("Lea");
+    const third = await book({ staffId: "any", email: "three@example.com" });
+    expect(third.status).toBe(409);
+  });
+});

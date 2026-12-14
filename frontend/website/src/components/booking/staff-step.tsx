@@ -6,6 +6,9 @@ import { fetchStaff } from "@/services/booking-api";
 import type { StaffMember } from "@/shared";
 import { Choice, LoadError, Loading, Step } from "./parts";
 
+/** Lets the salon give the booking to whichever stylist is free. */
+export const ANY_STAFF = "any";
+
 interface StaffStepProps {
   readonly apiUrl: string;
   readonly serviceId: string;
@@ -31,6 +34,30 @@ export function StaffStep(props: StaffStepProps) {
         <p className="text-ink-soft">{t("noStaff")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {query.data.length > 1 && (
+            <Choice
+              selected={props.selected?.id === ANY_STAFF}
+              onSelect={() =>
+                props.onSelect({
+                  id: ANY_STAFF,
+                  name: t("anyStaff"),
+                  role: t("anyStaffHint"),
+                })
+              }
+              className="p-4 text-center"
+            >
+              <span
+                aria-hidden="true"
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-dark text-2xl text-white"
+              >
+                ✦
+              </span>
+              <span className="mt-2 block font-semibold">{t("anyStaff")}</span>
+              <span className="block text-sm text-ink-soft">
+                {t("anyStaffHint")}
+              </span>
+            </Choice>
+          )}
           {query.data.map((member) => (
             <Choice
               key={member.id}

@@ -69,7 +69,9 @@
       "failed": "Something went wrong. Please try again.",
       "unknown_result": "We could not confirm whether your booking was saved. Please contact the salon before trying again."
     },
-    "change": "Change"
+    "change": "Change",
+    "anyStaff": "Any stylist",
+    "anyStaffHint": "Most free times"
   },
   "notFound": {
     "title": "Page not found",
@@ -144,5 +146,11 @@
     "average": "{rating} out of 5",
     "count": "{count, plural, one {# review} other {# reviews}}",
     "rated": "Rated {rating} out of 5"
+  },
+  "openStatus": {
+    "openUntil": "Open · until {time}",
+    "opensToday": "Closed · opens at {time}",
+    "opensOn": "Closed · opens {day} {time}",
+    "closed": "Closed"
   }
 }

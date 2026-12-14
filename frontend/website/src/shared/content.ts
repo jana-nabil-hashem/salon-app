@@ -28,6 +28,7 @@ export const siteSchema = z.object({
   openingHours: z
     .array(z.object({ day: z.number(), opens: z.string(), closes: z.string() }))
     .default([]),
+  holidays: z.array(z.string()).default([]),
 });
 
 export const serviceListSchema = z.array(

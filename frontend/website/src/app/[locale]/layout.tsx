@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { routing } from "@/i18n/routing";
 import { config } from "@/lib/config";
 import { type LocaleParams, resolveLocale } from "@/lib/locale";
+import { getSite } from "@/services/content";
 import "../globals.css";
 
 const latin = Inter({ subsets: ["latin"], variable: "--font-latin" });
@@ -39,7 +40,10 @@ export default async function LocaleLayout({
   params,
 }: LocaleLayoutProps) {
   const locale = await resolveLocale(params);
-  const t = await getTranslations("common");
+  const [t, site] = await Promise.all([
+    getTranslations("common"),
+    getSite(locale),
+  ]);
 
   return (
     <html
@@ -56,7 +60,10 @@ export default async function LocaleLayout({
           >
             {t("skip")}
           </a>
-          <SiteHeader />
+          <SiteHeader
+            openingHours={site?.openingHours ?? []}
+            holidays={site?.holidays ?? []}
+          />
           <main id="main-content" className="flex-1">
             {children}
           </main>
