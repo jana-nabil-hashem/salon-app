@@ -7,6 +7,7 @@ import { SlotLockModel } from "../models/slot-lock.model";
 import { StaffMemberModel } from "../models/staff-member.model";
 import type { BookingService } from "../services/booking.service";
 import { AppError } from "../utils/app-error";
+import { logger } from "../utils/logger";
 import { escapeRegex } from "../utils/text";
 import { bookingSchema, validate } from "../validators/booking.validator";
 import {
@@ -178,6 +179,14 @@ export function adminBookingRouter(service: BookingService): Router {
     await assertReachable(id, res);
     const data = await changeStatus(id, status, ownBookings(res));
     await logActivity(req, res, "bookings", id);
+    // After a visit, the customer is asked for a review (in the background).
+    if (status === "completed") {
+      void service
+        .requestReview(id)
+        .catch((error: unknown) =>
+          logger.error({ err: error }, "Review request not sent"),
+        );
+    }
     res.json({ success: true, data });
   });
 

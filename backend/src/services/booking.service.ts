@@ -1,12 +1,11 @@
 import type { Types } from "mongoose";
 import type { Env } from "../config/env";
 import { checkAnswers } from "../content/form.service";
-import type { CustomerDetails } from "../emails/booking-emails";
+import type { CustomerDetails, EmailLinks } from "../emails/booking-emails";
 import type { Mailer } from "../emails/mailer";
 import { AdminModel } from "../models/admin.model";
-import { BookingModel } from "../models/booking.model";
+import { type BookingDocument, BookingModel } from "../models/booking.model";
 import { localize } from "../models/common";
-import type { Answer } from "../models/form.model";
 import { insertBooking } from "../repositories/booking.repository";
 import { findServiceStaff } from "../repositories/catalog.repository";
 import type {
@@ -18,9 +17,25 @@ import type { Locale } from "../shared/constants";
 import { toSalonDay } from "../shared/format";
 import { AppError } from "../utils/app-error";
 import { logger } from "../utils/logger";
+import { newManageToken } from "../utils/manage-token";
 import type { BookingInput } from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
-import { sendBookingEmails } from "./notification.service";
+import {
+  type BookingEmailOptions,
+  sendBookingEmails,
+  sendReviewRequest,
+} from "./notification.service";
+
+/** The confirmation of a saved booking, from its stored copy. */
+export const savedConfirmation = (
+  saved: Pick<BookingDocument, "snapshot" | "start">,
+): BookingConfirmation => ({
+  serviceName: saved.snapshot.serviceName,
+  staffName: saved.snapshot.staffName,
+  price: saved.snapshot.price,
+  durationMinutes: saved.snapshot.durationMinutes,
+  start: saved.start.toISOString(),
+});
 
 /** Creates the booking operations: stylists, free times and saving a booking. */
 export function createBookingService(env: Env, mailer: Mailer | null) {
@@ -32,33 +47,41 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     return starts.map((start) => ({ start: new Date(start).toISOString() }));
   };
 
-  const notify = async (
-    id: string,
-    staffId: Types.ObjectId | string,
-    confirmation: BookingConfirmation,
-    customer: CustomerDetails,
-    answers: readonly Answer[],
-  ) => {
-    // Stylist accounts linked to the booked stylist get their own notice.
-    const stylists = await AdminModel.find({
-      staff: staffId,
-      isActive: true,
-      isDeleted: false,
-    })
+  /** The links in the emails; `token` adds the customer's manage page. */
+  const links = (locale: Locale, token?: string): EmailLinks => ({
+    website: env.WEB_ORIGIN,
+    dashboard: env.DASHBOARD_ORIGIN,
+    ...(token && { manage: `${env.WEB_ORIGIN}/${locale}/booking/${token}` }),
+  });
+
+  /** Active stylist accounts linked to the booked stylist. */
+  const stylistAccounts = (staffId: Types.ObjectId | string) =>
+    AdminModel.find({ staff: staffId, isActive: true, isDeleted: false })
       .select("email firstName")
       .lean()
       .catch((error: unknown) => {
         logger.error({ err: error }, "Stylist accounts not loaded");
         return [];
       });
+
+  /** Emails everyone about a booking event and records how it went. */
+  const notify = async (
+    id: string,
+    staffId: Types.ObjectId | string,
+    confirmation: BookingConfirmation,
+    customer: CustomerDetails,
+    options: BookingEmailOptions & { token?: string } = {},
+  ) => {
     const emailStatus = await sendBookingEmails(
       mailer,
       env.OWNER_EMAIL,
       confirmation,
       customer,
-      answers,
-      { website: env.WEB_ORIGIN, dashboard: env.DASHBOARD_ORIGIN },
-      stylists,
+      {
+        ...options,
+        links: links(customer.locale, options.token),
+        stylists: await stylistAccounts(staffId),
+      },
     );
     await BookingModel.updateOne({ _id: id }, { emailStatus }).catch(
       (error: unknown) =>
@@ -66,25 +89,37 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     );
   };
 
-  /** Sends the emails of a saved booking again. */
+  /**
+   * Sends the emails of a saved booking again, with a new manage link
+   * (only a hash of the old one was kept).
+   */
   const resend = async (id: string): Promise<void> => {
     const saved = await BookingModel.findById(id).lean();
     if (!saved || saved.status !== "confirmed") {
       throw new AppError("Only a confirmed booking can be emailed", 409);
     }
-    const { customer, snapshot } = saved;
-    await notify(
-      id,
-      saved.staff,
-      {
-        serviceName: snapshot.serviceName,
-        staffName: snapshot.staffName,
-        price: snapshot.price,
-        durationMinutes: snapshot.durationMinutes,
-        start: saved.start.toISOString(),
-      },
-      customer,
-      saved.answers,
+    const { token, hash } = newManageToken();
+    await BookingModel.updateOne({ _id: id }, { manageTokenHash: hash });
+    await notify(id, saved.staff, savedConfirmation(saved), saved.customer, {
+      answers: saved.answers,
+      token,
+    });
+  };
+
+  /** After a visit: asks the customer for a review, once. */
+  const requestReview = async (id: string): Promise<void> => {
+    const { token, hash } = newManageToken();
+    const saved = await BookingModel.findOneAndUpdate(
+      { _id: id, status: "completed", reviewRequestedAt: null },
+      { manageTokenHash: hash, reviewRequestedAt: new Date() },
+      { new: true },
+    ).lean();
+    if (!saved) return;
+    await sendReviewRequest(
+      mailer,
+      savedConfirmation(saved),
+      saved.customer,
+      links(saved.customer.locale, token),
     );
   };
 
@@ -110,6 +145,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       durationMinutes: service.durationMinutes,
       price: service.price,
     };
+    const { token, hash } = newManageToken();
 
     // The transaction has the final say if two people pick one time.
     const id = await insertBooking({
@@ -119,6 +155,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       start: new Date(start),
       end: new Date(start + service.durationMinutes * 60_000),
       customer: { name, phone, email, locale },
+      manageTokenHash: hash,
       snapshot: {
         serviceName: localize(service.name, "en"),
         staffName: localize(found.staff.name, "en"),
@@ -127,11 +164,11 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       },
     });
 
-    void notify(id, found.staff._id, confirmation, input, answers);
+    void notify(id, found.staff._id, confirmation, input, { answers, token });
     return confirmation;
   };
 
-  return { staff, slots, book, resend };
+  return { staff, slots, book, resend, requestReview, notify };
 }
 
 export type BookingService = ReturnType<typeof createBookingService>;

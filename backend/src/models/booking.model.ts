@@ -19,6 +19,10 @@ export interface BookingDocument {
   status: BookingStatus;
   answers: Answer[];
   emailStatus: "pending" | "sent" | "failed" | "off";
+  /** SHA-256 of the secret in the customer's manage link. */
+  manageTokenHash?: string;
+  /** Set once the review request email went out. */
+  reviewRequestedAt?: Date;
   customer: { name: string; phone: string; email: string; locale: Locale };
   /** Copied at booking time so later edits do not change history. */
   snapshot: {
@@ -44,6 +48,8 @@ const bookingSchema = new Schema<BookingDocument>(
       enum: ["pending", "sent", "failed", "off"],
       default: "pending",
     },
+    manageTokenHash: { type: String, select: false },
+    reviewRequestedAt: Date,
     customer: {
       name: text,
       phone: text,
@@ -62,5 +68,6 @@ const bookingSchema = new Schema<BookingDocument>(
 
 bookingSchema.index({ staff: 1, start: 1 });
 bookingSchema.index({ status: 1, start: 1 });
+bookingSchema.index({ manageTokenHash: 1 }, { unique: true, sparse: true });
 
 export const BookingModel = model("Booking", bookingSchema);

@@ -15,7 +15,9 @@ import { requestLog } from "./middlewares/request-log";
 import { bookingRouter } from "./routes/booking.routes";
 import { catalogRouter } from "./routes/catalog.routes";
 import { healthRouter } from "./routes/health.routes";
+import { manageRouter } from "./routes/manage.routes";
 import { createBookingService } from "./services/booking.service";
+import { createManageService } from "./services/manage.service";
 
 /** Builds the Express app without opening a port, so tests can use it directly. */
 export function createApp(
@@ -77,6 +79,10 @@ export function createApp(
     : null;
   app.use("/api/v1/chat", chatRouter(createChatService(claude)));
   app.use("/api/v1", publicContentRouter(env, mailer));
+  app.use(
+    "/api/v1/bookings/manage",
+    manageRouter(createManageService(bookings)),
+  );
   app.use("/api/v1", bookingRouter(bookings));
 
   app.use(notFound);

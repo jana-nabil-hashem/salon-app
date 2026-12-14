@@ -72,10 +72,14 @@ export const TestimonialModel = model(
       quote: { type: localizedSchema, required: true },
       rating: { type: Number, min: 1, max: 5 },
       image: String,
+      // Set when a customer wrote it from her booking link.
+      booking: { type: Schema.Types.ObjectId, ref: "Booking" },
+      serviceName: String,
+      staffName: String,
       ...published,
     },
     { timestamps: true },
-  ),
+  ).index({ booking: 1 }, { unique: true, sparse: true }),
 );
 
 export const FaqModel = model(

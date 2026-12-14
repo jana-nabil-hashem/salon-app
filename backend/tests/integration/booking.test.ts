@@ -12,6 +12,7 @@ import { createApp } from "../../src/app";
 import type { Mail } from "../../src/emails/mailer";
 import { AdminModel, AdminTypeModel } from "../../src/models/admin.model";
 import { BookingModel } from "../../src/models/booking.model";
+import { TestimonialModel } from "../../src/models/content.model";
 import { SettingsModel } from "../../src/models/settings.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
 import { StaffMemberModel } from "../../src/models/staff-member.model";
@@ -218,5 +219,114 @@ describe("POST /api/v1/bookings", () => {
     }
 
     expect(statuses.at(-1)).toBe(429);
+  });
+});
+
+describe("the customer's manage link", () => {
+  /** Books, then reads the secret link out of the customer's email. */
+  async function bookWithLink() {
+    const tools = setup();
+    expect((await tools.book({ locale: "en" })).status).toBe(201);
+    await vi.waitFor(() => expect(tools.mailer).toHaveBeenCalled());
+    const mail = tools.mailer.mock.calls[0]?.[0];
+    const token = /\/booking\/([\w-]+)/.exec(mail?.text ?? "")?.[1] ?? "";
+    expect(token).not.toBe("");
+    const base = `/api/v1/bookings/manage/${token}`;
+    tools.mailer.mockClear();
+    return { ...tools, base };
+  }
+
+  it("should show the booking and refuse a wrong link", async () => {
+    const { app, base } = await bookWithLink();
+
+    const res = await request(app).get(`${base}?lang=en`);
+    expect(res.body.data).toMatchObject({
+      serviceName: "Cut",
+      staffName: "Sam",
+      start: at(10),
+      canChange: true,
+      canReview: false,
+    });
+    const wrong = await request(app).get(
+      "/api/v1/bookings/manage/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    );
+    expect(wrong.status).toBe(404);
+  });
+
+  it("should move the booking, even onto part of its own time", async () => {
+    const { app, base, slots, mailer } = await bookWithLink();
+
+    const free = await request(app).get(`${base}/availability?date=${date}`);
+    expect(free.body.data.map((s: { start: string }) => s.start)).toContain(
+      at(10, 30),
+    );
+    const res = await request(app)
+      .post(`${base}/move`)
+      .send({ start: at(10, 30) });
+
+    expect(res.status).toBe(204);
+    const saved = await BookingModel.findOne().lean();
+    expect(saved?.start.toISOString()).toBe(at(10, 30));
+    expect(await SlotLockModel.countDocuments()).toBe(9);
+    expect(await slots()).toContain(at(9, 30));
+    await vi.waitFor(() => expect(mailer).toHaveBeenCalledTimes(2));
+    expect(mailer.mock.calls[0]?.[0].subject).toContain("was moved");
+  });
+
+  it("should cancel once and free the time", async () => {
+    const { app, base, slots, mailer } = await bookWithLink();
+
+    expect((await request(app).post(`${base}/cancel`)).status).toBe(204);
+    expect((await request(app).post(`${base}/cancel`)).status).toBe(409);
+    const saved = await BookingModel.findOne().lean();
+    expect(saved?.status).toBe("cancelled");
+    expect(await SlotLockModel.countDocuments()).toBe(0);
+    expect(await slots()).toContain(at(10));
+    await vi.waitFor(() => expect(mailer).toHaveBeenCalledTimes(2));
+    expect(mailer.mock.calls[1]?.[0].subject).toBe(
+      "Booking cancelled: Test Customer",
+    );
+  });
+
+  it("should refuse changes shortly before the appointment", async () => {
+    const { app, base } = await bookWithLink();
+    const soon = Date.now() + 60 * 60 * 1000;
+    await BookingModel.updateOne(
+      {},
+      { start: new Date(soon), end: new Date(soon + 45 * 60_000) },
+    );
+
+    const res = await request(app).post(`${base}/cancel`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe("too_late_to_change");
+  });
+
+  it("should take one review after the visit, hidden until published", async () => {
+    const { app, base } = await bookWithLink();
+    const review = { rating: 5, comment: "Lovely cut, thank you!" };
+
+    const early = await request(app).post(`${base}/review`).send(review);
+    expect(early.status).toBe(409);
+    await BookingModel.updateOne({}, { status: "completed" });
+    expect(
+      (await request(app).post(`${base}/review`).send(review)).status,
+    ).toBe(201);
+    expect(
+      (await request(app).post(`${base}/review`).send(review)).status,
+    ).toBe(409);
+
+    const saved = await TestimonialModel.findOne().lean();
+    expect(saved).toMatchObject({
+      author: "Test C.",
+      rating: 5,
+      isPublished: false,
+      serviceName: "Cut",
+    });
+    const view = await request(app).get(base);
+    expect(view.body.data.review).toEqual({
+      rating: 5,
+      comment: "Lovely cut, thank you!",
+    });
   });
 });
