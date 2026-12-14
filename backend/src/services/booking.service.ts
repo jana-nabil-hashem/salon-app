@@ -1,7 +1,9 @@
+import type { Types } from "mongoose";
 import type { Env } from "../config/env";
 import { checkAnswers } from "../content/form.service";
 import type { CustomerDetails } from "../emails/booking-emails";
 import type { Mailer } from "../emails/mailer";
+import { AdminModel } from "../models/admin.model";
 import { BookingModel } from "../models/booking.model";
 import { localize } from "../models/common";
 import type { Answer } from "../models/form.model";
@@ -32,10 +34,23 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
 
   const notify = async (
     id: string,
+    staffId: Types.ObjectId | string,
     confirmation: BookingConfirmation,
     customer: CustomerDetails,
     answers: readonly Answer[],
   ) => {
+    // Stylist accounts linked to the booked stylist get their own notice.
+    const stylists = await AdminModel.find({
+      staff: staffId,
+      isActive: true,
+      isDeleted: false,
+    })
+      .select("email firstName")
+      .lean()
+      .catch((error: unknown) => {
+        logger.error({ err: error }, "Stylist accounts not loaded");
+        return [];
+      });
     const emailStatus = await sendBookingEmails(
       mailer,
       env.OWNER_EMAIL,
@@ -43,6 +58,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       customer,
       answers,
       { website: env.WEB_ORIGIN, dashboard: env.DASHBOARD_ORIGIN },
+      stylists,
     );
     await BookingModel.updateOne({ _id: id }, { emailStatus }).catch(
       (error: unknown) =>
@@ -59,6 +75,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     const { customer, snapshot } = saved;
     await notify(
       id,
+      saved.staff,
       {
         serviceName: snapshot.serviceName,
         staffName: snapshot.staffName,
@@ -110,7 +127,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       },
     });
 
-    void notify(id, confirmation, input, answers);
+    void notify(id, found.staff._id, confirmation, input, answers);
     return confirmation;
   };
 

@@ -10,6 +10,7 @@ import {
 } from "vitest";
 import { createApp } from "../../src/app";
 import type { Mail } from "../../src/emails/mailer";
+import { AdminModel, AdminTypeModel } from "../../src/models/admin.model";
 import { BookingModel } from "../../src/models/booking.model";
 import { SettingsModel } from "../../src/models/settings.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
@@ -128,6 +129,28 @@ describe("POST /api/v1/bookings", () => {
       "customer@example.com",
       "owner@example.com",
     ]);
+  });
+
+  it("should also email the account of the stylist booked", async () => {
+    const role = await AdminTypeModel.create({ name: "Stylist" });
+    await AdminModel.create({
+      email: "sam@example.com",
+      firstName: "Sam",
+      lastName: "Stylist",
+      passwordHash: "x",
+      type: role._id,
+      staff: ids.staffId,
+    });
+    const { book, mailer } = setup();
+
+    expect((await book()).status).toBe(201);
+
+    await vi.waitFor(() => expect(mailer).toHaveBeenCalledTimes(3));
+    const stylistMail = mailer.mock.calls
+      .map(([mail]) => mail)
+      .find((mail) => mail.to === "sam@example.com");
+    expect(stylistMail?.subject).toBe("New booking with you: Test Customer");
+    expect(stylistMail?.html).toContain("Hi Sam");
   });
 
   it("should let exactly one of many simultaneous requests win", async () => {

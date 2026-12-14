@@ -33,7 +33,13 @@ async function deliver(
   return status;
 }
 
-/** Emails the customer and owner about a saved booking. */
+/** A stylist account to tell about her own bookings. */
+export interface StylistRecipient {
+  readonly email: string;
+  readonly firstName: string;
+}
+
+/** Emails the customer, the owner and the stylist about a saved booking. */
 export function sendBookingEmails(
   mailer: Mailer | null,
   ownerAddress: string | undefined,
@@ -41,6 +47,7 @@ export function sendBookingEmails(
   customer: CustomerDetails,
   answers: readonly Answer[] = [],
   links: EmailLinks = {},
+  stylists: readonly StylistRecipient[] = [],
 ): Promise<EmailStatus> {
   const mails: Mail[] = [
     { to: customer.email, ...customerEmail(booking, customer, links) },
@@ -50,6 +57,15 @@ export function sendBookingEmails(
     mails.push({
       to: ownerAddress,
       ...ownerEmail(booking, customer, links, extra),
+    });
+  }
+  for (const stylist of stylists) {
+    // The owner already has the notice when she is also the stylist.
+    if (stylist.email === ownerAddress?.toLowerCase()) continue;
+    const extra = answers.map((a) => [a.label, a.value] as const);
+    mails.push({
+      to: stylist.email,
+      ...ownerEmail(booking, customer, links, extra, stylist.firstName),
     });
   }
   return deliver(mailer, mails);

@@ -108,12 +108,16 @@ export function customerEmail(
   };
 }
 
-/** The new-booking notice for the salon owner. */
+/**
+ * The new-booking notice for the salon owner, or for the stylist booked
+ * when `stylist` (her first name) is given.
+ */
 export function ownerEmail(
   booking: BookingConfirmation,
   customer: CustomerDetails,
   links: EmailLinks = {},
   answers: readonly (readonly [string, string])[] = [],
+  stylist?: string,
 ): EmailContent {
   const { name, phone, email } = customer;
   const rows = detailRows(booking, "en");
@@ -123,17 +127,22 @@ export function ownerEmail(
     ["Email", email],
   ];
   return {
-    subject: `New booking: ${name}`,
+    subject: stylist ? `New booking with you: ${name}` : `New booking: ${name}`,
     text: `New booking\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\n${asText(rows)}${answers.map(([l, v]) => `\n${l}: ${v}`).join("")}`,
     html: renderEmail({
       locale: "en",
       salon: SALON.en,
       preview: `${name} booked ${booking.serviceName}.`,
-      heading: "New booking",
-      intro: `${name} just booked an appointment.`,
+      heading: stylist ? "You have a new booking" : "New booking",
+      intro: stylist
+        ? `Hi ${stylist}, ${name} just booked ${booking.serviceName} with you.`
+        : `${name} just booked an appointment.`,
       rows: [...contact, ...rows, ...answers],
       button: links.dashboard
-        ? { label: "Open the calendar", url: `${links.dashboard}/calendar` }
+        ? {
+            label: stylist ? "Open my calendar" : "Open the calendar",
+            url: `${links.dashboard}/calendar`,
+          }
         : undefined,
       footer: "Sent by your Salon Jana website.",
     }),
