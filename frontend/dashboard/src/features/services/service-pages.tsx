@@ -122,7 +122,7 @@ export function ServiceEditor() {
               multiline
               maxLength={5000}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <TextField
                 name="durationMinutes"
                 label="Duration (minutes)"
@@ -138,8 +138,23 @@ export function ServiceEditor() {
                 min={0}
                 step="0.01"
               />
+              <TextField
+                name="salePrice"
+                label="Offer price (optional)"
+                type="number"
+                min={0}
+                step="0.01"
+              />
             </div>
+            <p className="-mt-2 text-sm text-ink-soft">
+              With an offer price, the website crosses out the usual price and
+              shows the saving. Leave it empty to end the offer.
+            </p>
             <PickerField name="image" />
+            <CheckField
+              name="featured"
+              label="Featured (shown first, with a star)"
+            />
             <CheckField
               name="isActive"
               label="Active (shown on the website and bookable)"

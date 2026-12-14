@@ -5,8 +5,27 @@ import type { Section } from "@/shared/content";
 import { CmsButton } from "./cms-button";
 import { CmsImage } from "./cms-image";
 
-export function HeroSection({ section }: { readonly section: Section }) {
+interface HeroProps {
+  readonly section: Section;
+  /** Salon facts such as "parking", shown as small badges. */
+  readonly highlights?: readonly string[];
+}
+
+const KNOWN = new Set([
+  "instant_confirmation",
+  "women_only",
+  "parking",
+  "wifi",
+  "card_payment",
+  "accessible",
+  "kids_welcome",
+  "woman_owned",
+]);
+
+export function HeroSection({ section, highlights = [] }: HeroProps) {
   const t = useTranslations("hero");
+  const facts = useTranslations("highlights");
+  const shown = highlights.filter((key) => KNOWN.has(key));
 
   return (
     <section className="bg-linear-to-br from-cream via-sand to-blush">
@@ -27,6 +46,24 @@ export function HeroSection({ section }: { readonly section: Section }) {
               {t("seeServices")}
             </Link>
           </div>
+          {shown.length > 0 && (
+            <ul
+              aria-label={facts("label")}
+              className="animate-rise mt-8 flex flex-wrap gap-2 [animation-delay:320ms]"
+            >
+              {shown.map((key) => (
+                <li
+                  key={key}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm text-ink shadow-sm"
+                >
+                  <span aria-hidden="true" className="text-rose-dark">
+                    ✓
+                  </span>
+                  {facts(key)}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {section.image && (
           <div className="animate-rise relative aspect-4/3 overflow-hidden rounded-t-[8rem] rounded-b-3xl shadow-lg [animation-delay:160ms] lg:aspect-4/5">

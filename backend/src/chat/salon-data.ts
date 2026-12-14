@@ -1,6 +1,6 @@
 import { localize } from "../models/common";
 import { FaqModel } from "../models/content.model";
-import { ServiceModel } from "../models/service.model";
+import { ServiceModel, servicePrice } from "../models/service.model";
 import { SettingsModel } from "../models/settings.model";
 import { StaffMemberModel } from "../models/staff-member.model";
 import type { Locale } from "../shared/constants";
@@ -83,7 +83,7 @@ export async function loadSalon(locale: Locale): Promise<SalonData> {
       ),
       name: localize(s.name, locale),
       category: localize(s.category, locale),
-      price: s.price,
+      price: servicePrice(s).price,
       minutes: s.durationMinutes,
     })),
     team: team.map((m) => ({

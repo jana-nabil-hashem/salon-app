@@ -1,10 +1,15 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { PriceTag } from "@/components/ui/price-tag";
 import { Link } from "@/i18n/navigation";
-import { formatPrice, type Locale } from "@/shared";
+import { cn } from "@/lib/utils";
 import type { Section, ServiceCard, TeamCard } from "@/shared/content";
 import { Block } from "./block";
 import { CmsImage } from "./cms-image";
+
+/** Featured services first; otherwise the order set in the dashboard. */
+const featuredFirst = <T extends { featured: boolean }>(items: readonly T[]) =>
+  [...items].sort((a, b) => Number(b.featured) - Number(a.featured));
 
 interface ListProps<T> {
   readonly section: Section;
@@ -13,16 +18,23 @@ interface ListProps<T> {
 
 export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
   const t = useTranslations();
-  const locale = useLocale() as Locale; // the layout allows only known locales
 
   return (
     <Block section={section} id="services">
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((service) => (
+        {featuredFirst(items).map((service) => (
           <li
             key={service.id}
-            className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg"
+            className={cn(
+              "group relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg",
+              service.featured && "ring-2 ring-rose",
+            )}
           >
+            {service.featured && (
+              <span className="absolute start-4 top-4 z-10 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-rose-deep shadow-sm">
+                ★ {t("services.featured")}
+              </span>
+            )}
             {service.image && (
               <div className="relative aspect-3/2 overflow-hidden">
                 <CmsImage
@@ -38,9 +50,11 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
                 <h3 className="font-display text-xl">
                   <bdi>{service.name}</bdi>
                 </h3>
-                <bdi className="font-semibold text-rose-dark">
-                  {formatPrice(service.price, locale)}
-                </bdi>
+                <PriceTag
+                  price={service.price}
+                  originalPrice={service.originalPrice}
+                  className="shrink-0 justify-end font-semibold text-rose-dark"
+                />
               </div>
               <p className="mt-1 text-sm text-ink-soft">
                 {t("services.minutes", { count: service.durationMinutes })}

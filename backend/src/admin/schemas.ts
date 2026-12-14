@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SECTION_TYPES } from "../models/content.model";
 import { FIELD_TYPES } from "../models/form.model";
+import { HIGHLIGHTS } from "../models/settings.model";
 
 // Every object is strict: unknown keys are rejected, never saved.
 const short = z.string().trim().min(1).max(200);
@@ -57,6 +58,9 @@ export const serviceSchema = z.strictObject({
   category: title.nullable().optional(),
   durationMinutes: z.number().int().min(5).max(600).multipleOf(5),
   price: z.number().min(0).max(100_000),
+  // null ends the offer.
+  salePrice: z.number().min(0).max(100_000).nullable().optional(),
+  featured: z.boolean().optional(),
   image: image.optional(),
   order: order.optional(),
   isActive: z.boolean().optional(),
@@ -179,5 +183,6 @@ export const settingsSchema = z
     }),
     logo: image.optional(),
     seoDescription: title.optional(),
+    highlights: z.array(z.enum(HIGHLIGHTS)).max(HIGHLIGHTS.length),
   })
   .partial();

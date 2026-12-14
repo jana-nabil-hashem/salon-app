@@ -50,6 +50,7 @@ export async function getSectionData(locale: Locale) {
   );
   return {
     openingHours: site?.openingHours ?? [],
+    highlights: site?.highlights ?? [],
     services: services ?? [],
     team: team ?? [],
     gallery: gallery ?? [],

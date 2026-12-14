@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { FieldArray, Form, Formik } from "formik";
+import { Field, FieldArray, Form, Formik } from "formik";
 import { z } from "zod";
 import { TextField } from "@/components/form/text-field";
 import { WeekHours } from "@/components/form/week-hours";
@@ -21,13 +21,27 @@ const settingsSchema = z.object({
   holidays: z.array(z.string()).default([]),
   slotIntervalMinutes: z.number().default(30),
   minNoticeMinutes: z.number().default(0),
+  highlights: z.array(z.string()).default([]),
 });
+
+/** Salon facts the website can show as badges, with their labels. */
+const HIGHLIGHTS = [
+  ["instant_confirmation", "Instant confirmation"],
+  ["women_only", "Women only"],
+  ["parking", "Parking available"],
+  ["wifi", "Free Wi-Fi"],
+  ["card_payment", "Card payments"],
+  ["accessible", "Wheelchair accessible"],
+  ["kids_welcome", "Kids welcome"],
+  ["woman_owned", "Woman-owned"],
+] as const;
 
 const toForm = (settings: z.output<typeof settingsSchema>) => ({
   week: toWeek(settings.openingHours),
   holidays: settings.holidays.map((date) => ({ key: date, date })),
   slotIntervalMinutes: String(settings.slotIntervalMinutes),
   minNoticeMinutes: String(settings.minNoticeMinutes),
+  highlights: settings.highlights,
 });
 type HoursForm = ReturnType<typeof toForm>;
 
@@ -55,6 +69,7 @@ function toBody(form: HoursForm) {
     holidays: [...new Set(form.holidays.map((holiday) => holiday.date))].sort(),
     slotIntervalMinutes: interval,
     minNoticeMinutes: notice,
+    highlights: form.highlights,
   };
 }
 
@@ -115,6 +130,26 @@ function HoursEditor({ initial }: { readonly initial: HoursForm }) {
                 </div>
               )}
             </FieldArray>
+          </section>
+          <section className={`${CARD} grid gap-3`}>
+            <h2 className="font-semibold">Highlights on the website</h2>
+            <p className="text-sm text-ink-soft">
+              Ticked facts appear as small badges on the home page.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {HIGHLIGHTS.map(([key, label]) => (
+                <div key={key} className="flex items-center gap-2 text-sm">
+                  <Field
+                    id={`highlight-${key}`}
+                    type="checkbox"
+                    name="highlights"
+                    value={key}
+                    className="size-4 accent-rose-dark"
+                  />
+                  <label htmlFor={`highlight-${key}`}>{label}</label>
+                </div>
+              ))}
+            </div>
           </section>
           <section className={`${CARD} grid gap-3 sm:grid-cols-2`}>
             <TextField

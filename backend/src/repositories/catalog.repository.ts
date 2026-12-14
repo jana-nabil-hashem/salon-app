@@ -1,5 +1,5 @@
 import { localize } from "../models/common";
-import { ServiceModel } from "../models/service.model";
+import { ServiceModel, servicePrice } from "../models/service.model";
 import { StaffMemberModel } from "../models/staff-member.model";
 import type { Catalog, StaffMember } from "../shared/catalog";
 import type { Locale } from "../shared/constants";
@@ -25,7 +25,7 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
   const [services, team] = await Promise.all([
     ServiceModel.find(VISIBLE)
       .sort(SORT)
-      .select("name category durationMinutes price")
+      .select("name category durationMinutes price salePrice featured")
       .lean(),
     StaffMemberModel.find(VISIBLE).sort(SORT).select("name role").lean(),
   ]);
@@ -35,7 +35,8 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
       id: String(service._id),
       name: localize(service.name, locale),
       durationMinutes: service.durationMinutes,
-      price: service.price,
+      ...servicePrice(service),
+      featured: service.featured ?? false,
       category: localize(service.category, locale) || null,
     })),
     team: team.map((member) => toStaff(member, locale)),

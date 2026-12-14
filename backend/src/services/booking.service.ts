@@ -6,6 +6,7 @@ import type { Mailer } from "../emails/mailer";
 import { AdminModel } from "../models/admin.model";
 import { type BookingDocument, BookingModel } from "../models/booking.model";
 import { localize } from "../models/common";
+import { servicePrice } from "../models/service.model";
 import { insertBooking } from "../repositories/booking.repository";
 import { findServiceStaff } from "../repositories/catalog.repository";
 import type {
@@ -191,7 +192,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
         staffName: localize(found.staff.name, locale),
         start: new Date(start).toISOString(),
         durationMinutes: service.durationMinutes,
-        price: service.price,
+        price: servicePrice(service).price,
       };
       const { token, hash } = newManageToken();
       let id: string;
@@ -208,7 +209,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
           snapshot: {
             serviceName: localize(service.name, "en"),
             staffName: localize(found.staff.name, "en"),
-            price: service.price,
+            price: servicePrice(service).price,
             durationMinutes: service.durationMinutes,
           },
         });
