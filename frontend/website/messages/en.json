@@ -99,5 +99,50 @@
       "team": "Our team",
       "book": "Book an appointment"
     }
+  },
+  "manage": {
+    "title": "Your booking",
+    "hello": "Hi {name}",
+    "status": {
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "no_show": "Missed"
+    },
+    "changeUntil": "You can change or cancel until {date} at {time}.",
+    "tooLate": "It is too late to change this booking online. Please call the salon.",
+    "changeTime": "Change time",
+    "pickNew": "Pick a new day and time",
+    "confirmMove": "Move my booking",
+    "moving": "Moving…",
+    "moved": "Done! Your booking was moved. A new confirmation is on its way to your email.",
+    "keep": "Keep my booking",
+    "cancel": "Cancel booking",
+    "cancelling": "Cancelling…",
+    "cancelQuestion": "Cancel this booking? This cannot be undone.",
+    "yesCancel": "Yes, cancel it",
+    "cancelled": "This booking is cancelled.",
+    "bookAgain": "Book again",
+    "notFound": "We could not find this booking. The link may be old: use the link in your latest email, or contact the salon.",
+    "reviewTitle": "How was your visit?",
+    "reviewIntro": "Your review helps other clients and helps us improve.",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "comment": "Tell us about your visit",
+    "sendReview": "Send review",
+    "sending": "Sending…",
+    "thanks": "Thank you for your review!",
+    "yourReview": "Your review",
+    "errors": {
+      "slot_unavailable": "Sorry, this time was just booked. Please pick another time.",
+      "too_late_to_change": "It is too late to change this booking online. Please call the salon.",
+      "already_reviewed": "You already reviewed this visit. Thank you!",
+      "comment_invalid": "Please write at least a few words.",
+      "failed": "Something went wrong. Please try again."
+    }
+  },
+  "reviews": {
+    "average": "{rating} out of 5",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "rated": "Rated {rating} out of 5"
   }
 }

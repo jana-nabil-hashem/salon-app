@@ -129,7 +129,11 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
   router.get(
     "/testimonials",
     read(() =>
-      TestimonialModel.find(PUBLISHED).sort(SORT).select(content).lean(),
+      TestimonialModel.find(PUBLISHED)
+        .sort(SORT)
+        // Which booking a review came from stays private.
+        .select(`${content} -booking -staffName`)
+        .lean(),
     ),
   );
   router.get(

@@ -50,7 +50,13 @@ export const galleryListSchema = z.array(
 );
 
 export const testimonialListSchema = z.array(
-  z.object({ id: z.string(), author: z.string(), quote: z.string() }),
+  z.object({
+    id: z.string(),
+    author: z.string(),
+    quote: z.string(),
+    rating: z.number().int().min(1).max(5).optional(),
+    serviceName: z.string().optional(),
+  }),
 );
 
 export const faqListSchema = z.array(

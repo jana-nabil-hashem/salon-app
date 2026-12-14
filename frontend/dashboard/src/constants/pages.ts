@@ -55,6 +55,14 @@ export const PAGES = [
     plan: "Working hours, breaks, holidays and time off.",
   },
   {
+    path: "/reviews",
+    title: "Reviews",
+    area: "testimonials",
+    group: "Website",
+    icon: "star",
+    plan: "Client reviews to show on the website.",
+  },
+  {
     path: "/pages",
     title: "Website pages",
     area: "pages",

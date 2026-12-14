@@ -7,6 +7,7 @@ import {
   BOOKING_WINDOW_DAYS,
   formatTime,
   type Locale,
+  type Slot,
   upcomingSalonDays,
 } from "@/shared";
 import { Choice, LoadError, Loading, Step } from "./parts";
@@ -19,6 +20,9 @@ interface TimeStepProps {
   readonly start: string | null;
   readonly onDate: (date: string) => void;
   readonly onStart: (start: string) => void;
+  /** Loads the free times of a day; the public availability by default. */
+  readonly loadSlots?: (date: string) => Promise<readonly Slot[]>;
+  readonly title?: string;
 }
 
 /** Labels a YYYY-MM-DD calendar day without shifting it across time zones. */
@@ -36,13 +40,15 @@ export function TimeStep(props: TimeStepProps) {
   const slots = useQuery({
     queryKey: ["slots", serviceId, staffId, date],
     queryFn: () =>
-      fetchSlots(props.apiUrl, { serviceId, staffId, date: date ?? "" }),
+      props.loadSlots
+        ? props.loadSlots(date ?? "")
+        : fetchSlots(props.apiUrl, { serviceId, staffId, date: date ?? "" }),
     enabled: date !== null,
     staleTime: 0,
   });
 
   return (
-    <Step title={t("chooseTime")} scrollOnShow>
+    <Step title={props.title ?? t("chooseTime")} scrollOnShow>
       <div className="flex flex-wrap gap-2">
         {upcomingSalonDays(BOOKING_WINDOW_DAYS).map((day) => (
           <Choice

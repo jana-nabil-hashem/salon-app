@@ -1,6 +1,8 @@
 import {
+  type BookingEvent,
   type CustomerDetails,
   customerEmail,
+  type EmailLinks,
   ownerEmail,
 } from "../emails/booking-emails";
 import type { Mail, Mailer } from "../emails/mailer";
@@ -32,26 +34,78 @@ async function deliver(
   return status;
 }
 
-/** Emails the customer and owner about a saved booking. */
+/** A stylist account to tell about her own bookings. */
+export interface StylistRecipient {
+  readonly email: string;
+  readonly firstName: string;
+}
+
+export interface BookingEmailOptions {
+  readonly answers?: readonly Answer[];
+  readonly links?: EmailLinks;
+  readonly stylists?: readonly StylistRecipient[];
+  readonly event?: BookingEvent;
+}
+
+const CUSTOMER_KIND = {
+  new: "confirmed",
+  moved: "moved",
+  cancelled: "cancelled",
+} as const;
+
+/** Emails the customer, the owner and the stylist about a booking event. */
 export function sendBookingEmails(
   mailer: Mailer | null,
   ownerAddress: string | undefined,
   booking: BookingConfirmation,
   customer: CustomerDetails,
-  answers: readonly Answer[] = [],
+  options: BookingEmailOptions = {},
 ): Promise<EmailStatus> {
+  const { links = {}, stylists = [], event = "new" } = options;
+  const answers = (options.answers ?? []).map(
+    (a) => [a.label, a.value] as const,
+  );
   const mails: Mail[] = [
-    { to: customer.email, ...customerEmail(booking, customer) },
+    {
+      to: customer.email,
+      ...customerEmail(booking, customer, links, CUSTOMER_KIND[event]),
+    },
   ];
   if (ownerAddress) {
-    const notice = ownerEmail(booking, customer);
     mails.push({
       to: ownerAddress,
-      subject: notice.subject,
-      text: notice.text + answerLines(answers),
+      ...ownerEmail(booking, customer, { links, answers, event }),
+    });
+  }
+  for (const stylist of stylists) {
+    // The owner already has the notice when she is also the stylist.
+    if (stylist.email === ownerAddress?.toLowerCase()) continue;
+    mails.push({
+      to: stylist.email,
+      ...ownerEmail(booking, customer, {
+        links,
+        answers,
+        event,
+        stylist: stylist.firstName,
+      }),
     });
   }
   return deliver(mailer, mails);
+}
+
+/** Asks the customer, after her visit, to leave a review. */
+export function sendReviewRequest(
+  mailer: Mailer | null,
+  booking: BookingConfirmation,
+  customer: CustomerDetails,
+  links: EmailLinks,
+): Promise<EmailStatus> {
+  return deliver(mailer, [
+    {
+      to: customer.email,
+      ...customerEmail(booking, customer, links, "review"),
+    },
+  ]);
 }
 
 /** Tells the owner about a new contact message. */

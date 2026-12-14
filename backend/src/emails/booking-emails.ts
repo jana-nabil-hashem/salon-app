@@ -1,10 +1,13 @@
 import type { BookingConfirmation } from "../shared/booking";
-import type { Locale } from "../shared/constants";
+import { CHANGE_NOTICE_HOURS, type Locale } from "../shared/constants";
 import { formatDate, formatPrice, formatTime } from "../shared/format";
+import { renderEmail } from "./email-layout";
 
 export interface EmailContent {
   readonly subject: string;
   readonly text: string;
+  /** The designed version; `text` stays for apps that show plain text. */
+  readonly html?: string;
 }
 
 export interface CustomerDetails {
@@ -13,6 +16,17 @@ export interface CustomerDetails {
   readonly email: string;
   readonly locale: Locale;
 }
+
+/** Where the buttons in the emails lead. */
+export interface EmailLinks {
+  readonly website?: string;
+  readonly dashboard?: string;
+  /** The customer's own "manage my booking" page. */
+  readonly manage?: string;
+}
+
+/** What happened to a booking: new, cancelled or moved by the customer. */
+export type BookingEvent = "new" | "cancelled" | "moved";
 
 const SALON: Record<Locale, string> = { en: "Salon Jana", ar: "صالون جنى" };
 
@@ -24,7 +38,81 @@ const LABELS: Record<
   ar: ["الخدمة", "المصففة", "التاريخ", "الوقت", "السعر"],
 };
 
-function details(booking: BookingConfirmation, locale: Locale): string {
+const COPY = {
+  en: {
+    confirmed: {
+      subject: (salon: string) => `Your booking at ${salon} is confirmed`,
+      heading: "Your booking is confirmed",
+      intro: (name: string) =>
+        `Hi ${name}, thank you for booking with us. Here are your appointment details.`,
+    },
+    moved: {
+      subject: (salon: string) => `Your booking at ${salon} was moved`,
+      heading: "Your new time is confirmed",
+      intro: (name: string) =>
+        `Hi ${name}, your appointment was moved. Here are the new details.`,
+    },
+    cancelled: {
+      subject: (salon: string) => `Your booking at ${salon} was cancelled`,
+      heading: "Your booking was cancelled",
+      intro: (name: string) =>
+        `Hi ${name}, your appointment below was cancelled. We hope to see you another time.`,
+    },
+    review: {
+      subject: (salon: string) => `How was your visit to ${salon}?`,
+      heading: "How was your visit?",
+      intro: (name: string) =>
+        `Hi ${name}, thank you for visiting us. It takes one minute to tell us how it went, and it helps us a lot.`,
+    },
+    preview: (date: string, time: string) => `${date} at ${time}.`,
+    greeting: (name: string) => `Hi ${name},`,
+    manage: "Manage my booking",
+    bookAgain: "Book again",
+    leaveReview: "Leave a review",
+    footer: `You can cancel or change your booking up to ${CHANGE_NOTICE_HOURS} hours before it. After that, please call us.`,
+    plainFooter: "Thank you for choosing us.",
+    signOff: "See you soon,",
+  },
+  ar: {
+    confirmed: {
+      subject: (salon: string) => `تم تأكيد حجزك في ${salon}`,
+      heading: "تم تأكيد حجزك",
+      intro: (name: string) =>
+        `مرحباً ${name}، شكراً لحجزك عندنا. هذه تفاصيل موعدك.`,
+    },
+    moved: {
+      subject: (salon: string) => `تم تغيير موعدك في ${salon}`,
+      heading: "تم تأكيد موعدك الجديد",
+      intro: (name: string) =>
+        `مرحباً ${name}، تم تغيير موعدك. هذه التفاصيل الجديدة.`,
+    },
+    cancelled: {
+      subject: (salon: string) => `تم إلغاء حجزك في ${salon}`,
+      heading: "تم إلغاء حجزك",
+      intro: (name: string) =>
+        `مرحباً ${name}، تم إلغاء الموعد التالي. نتمنى أن نراكِ في وقت آخر.`,
+    },
+    review: {
+      subject: (salon: string) => `كيف كانت زيارتك إلى ${salon}؟`,
+      heading: "كيف كانت زيارتك؟",
+      intro: (name: string) =>
+        `مرحباً ${name}، شكراً لزيارتك. أخبرينا برأيك في دقيقة واحدة، فهذا يساعدنا كثيراً.`,
+    },
+    preview: (date: string, time: string) => `${date} الساعة ${time}.`,
+    greeting: (name: string) => `مرحباً ${name}،`,
+    manage: "إدارة حجزي",
+    bookAgain: "احجزي من جديد",
+    leaveReview: "اكتبي رأيك",
+    footer: `يمكنك إلغاء الحجز أو تغييره حتى ${CHANGE_NOTICE_HOURS} ساعات قبل الموعد. بعد ذلك، يرجى الاتصال بنا.`,
+    plainFooter: "شكراً لاختيارك لنا.",
+    signOff: "نراكِ قريباً،",
+  },
+} as const;
+
+function detailRows(
+  booking: BookingConfirmation,
+  locale: Locale,
+): [string, string][] {
   const values = [
     booking.serviceName,
     booking.staffName,
@@ -32,39 +120,123 @@ function details(booking: BookingConfirmation, locale: Locale): string {
     formatTime(booking.start, locale),
     formatPrice(booking.price, locale),
   ];
-  return LABELS[locale]
-    .map((label, index) => `${label}: ${values[index]}`)
-    .join("\n");
+  return LABELS[locale].map((label, index) => [label, values[index] ?? ""]);
 }
 
-/** The confirmation sent to the customer, in the language they booked in. */
+const asText = (rows: readonly (readonly [string, string])[]): string =>
+  rows.map(([label, value]) => `${label}: ${value}`).join("\n");
+
+/** Emails to the customer: confirmed, moved, cancelled or asking for a review. */
+export type CustomerEmailKind = "confirmed" | "moved" | "cancelled" | "review";
+
+/** An email to the customer, in the language they booked in. */
 export function customerEmail(
   booking: BookingConfirmation,
   customer: CustomerDetails,
+  links: EmailLinks = {},
+  kind: CustomerEmailKind = "confirmed",
 ): EmailContent {
   const { locale, name } = customer;
   const salon = SALON[locale];
-  const info = details(booking, locale);
+  const copy = COPY[locale];
+  const words = copy[kind];
+  const rows = detailRows(booking, locale);
+  const active = kind === "confirmed" || kind === "moved";
 
-  return locale === "ar"
-    ? {
-        subject: `تم تأكيد حجزك في ${salon}`,
-        text: `مرحباً ${name}،\n\nتم تأكيد حجزك.\n\n${info}\n\nنراكِ قريباً،\n${salon}`,
-      }
-    : {
-        subject: `Your booking at ${salon} is confirmed`,
-        text: `Hi ${name},\n\nYour booking is confirmed.\n\n${info}\n\nSee you soon,\n${salon}`,
-      };
+  const button =
+    kind === "review" && links.manage
+      ? { label: copy.leaveReview, url: links.manage }
+      : active && links.manage
+        ? { label: copy.manage, url: links.manage }
+        : links.website
+          ? { label: copy.bookAgain, url: `${links.website}/${locale}/book` }
+          : undefined;
+
+  return {
+    subject: words.subject(salon),
+    text: `${copy.greeting(name)}\n\n${words.heading}.\n\n${asText(rows)}${button ? `\n\n${button.label}: ${button.url}` : ""}\n\n${copy.signOff}\n${salon}`,
+    html: renderEmail({
+      locale,
+      salon,
+      preview: copy.preview(
+        formatDate(booking.start, locale),
+        formatTime(booking.start, locale),
+      ),
+      heading: words.heading,
+      intro: words.intro(name),
+      rows,
+      button,
+      footer: active ? copy.footer : copy.plainFooter,
+    }),
+  };
 }
 
-/** The new-booking notice for the salon owner. */
+const STAFF_WORDS: Record<
+  BookingEvent,
+  { subject: string; heading: string; intro: string }
+> = {
+  new: { subject: "New booking", heading: "New booking", intro: "just booked" },
+  cancelled: {
+    subject: "Booking cancelled",
+    heading: "A booking was cancelled",
+    intro: "cancelled",
+  },
+  moved: {
+    subject: "Booking moved",
+    heading: "A booking was moved",
+    intro: "moved to a new time",
+  },
+};
+
+export interface StaffNoticeOptions {
+  readonly links?: EmailLinks;
+  readonly answers?: readonly (readonly [string, string])[];
+  /** The booked stylist's first name, when the notice is for her. */
+  readonly stylist?: string;
+  readonly event?: BookingEvent;
+}
+
+/** A notice for the salon owner, or for the stylist booked. */
 export function ownerEmail(
   booking: BookingConfirmation,
   customer: CustomerDetails,
+  options: StaffNoticeOptions = {},
 ): EmailContent {
+  const { links = {}, answers = [], stylist, event = "new" } = options;
   const { name, phone, email } = customer;
+  const words = STAFF_WORDS[event];
+  const rows = detailRows(booking, "en");
+  const contact: [string, string][] = [
+    ["Customer", name],
+    ["Phone", phone],
+    ["Email", email],
+  ];
+  const what =
+    event === "new"
+      ? `${name} just booked ${booking.serviceName}${stylist ? " with you" : ""}.`
+      : `${name} ${words.intro} ${stylist ? "her" : "the"} ${booking.serviceName} appointment.`;
+
   return {
-    subject: `New booking: ${name}`,
-    text: `New booking\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\n${details(booking, "en")}`,
+    subject:
+      event === "new" && stylist
+        ? `New booking with you: ${name}`
+        : `${words.subject}: ${name}`,
+    text: `${words.heading}\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\n${asText(rows)}${answers.map(([l, v]) => `\n${l}: ${v}`).join("")}`,
+    html: renderEmail({
+      locale: "en",
+      salon: SALON.en,
+      preview: what,
+      heading:
+        event === "new" && stylist ? "You have a new booking" : words.heading,
+      intro: stylist ? `Hi ${stylist}, ${what}` : what,
+      rows: [...contact, ...rows, ...answers],
+      button: links.dashboard
+        ? {
+            label: stylist ? "Open my calendar" : "Open the calendar",
+            url: `${links.dashboard}/calendar`,
+          }
+        : undefined,
+      footer: "Sent by your Salon Jana website.",
+    }),
   };
 }

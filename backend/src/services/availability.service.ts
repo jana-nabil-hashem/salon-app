@@ -9,6 +9,8 @@ export interface SlotQuery {
   readonly serviceId: string;
   readonly staffId: string;
   readonly date: string;
+  /** A booking being moved: its own time does not count as busy. */
+  readonly ignoreBooking?: string;
 }
 
 const MINUTE = 60_000;
@@ -30,6 +32,7 @@ export async function findAvailability(query: SlotQuery) {
     query.staffId,
     new Date(dayStart),
     new Date(dayEnd),
+    query.ignoreBooking,
   );
   const timeOff = staff.timeOff.map((off) => ({
     start: off.from.getTime(),

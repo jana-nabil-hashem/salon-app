@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { SectionData } from "@/services/content";
 import type { Faq, GalleryImage, Section, Testimonial } from "@/shared/content";
 import { Block } from "./block";
@@ -31,18 +32,67 @@ export function GallerySection({ section, items }: ListProps<GalleryImage>) {
   );
 }
 
+/** Read-only stars; the label gives the number to screen readers. */
+function Stars({
+  rating,
+  label,
+}: {
+  readonly rating: number;
+  readonly label: string;
+}) {
+  return (
+    <span role="img" aria-label={label} className="tracking-wider text-rose">
+      {"★".repeat(rating)}
+      <span className="text-sand">{"★".repeat(5 - rating)}</span>
+    </span>
+  );
+}
+
 export function TestimonialsSection(props: ListProps<Testimonial>) {
+  const t = useTranslations("reviews");
+  const rated = props.items.filter((item) => item.rating);
+  const average = rated.length
+    ? rated.reduce((sum, item) => sum + (item.rating ?? 0), 0) / rated.length
+    : 0;
+  const shown = average.toFixed(1);
+
   return (
     <Block section={props.section} id="testimonials" tinted>
+      {rated.length > 0 && (
+        <p className="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+          <span className="font-display text-4xl text-rose-deep">
+            <bdi dir="ltr">{shown}</bdi>
+          </span>
+          <Stars
+            rating={Math.round(average)}
+            label={t("average", { rating: shown })}
+          />
+          <span className="text-sm text-ink-soft">
+            {t("count", { count: rated.length })}
+          </span>
+        </p>
+      )}
       <ul className="grid gap-4 md:grid-cols-3">
         {props.items.map((item) => (
           <li key={item.id} className="rounded-3xl bg-white p-6 shadow-sm">
             <figure>
-              <blockquote className="font-display text-lg">
-                {item.quote}
+              {item.rating && (
+                <Stars
+                  rating={item.rating}
+                  label={t("rated", { rating: item.rating })}
+                />
+              )}
+              <blockquote className="font-display mt-2 text-lg">
+                <bdi>{item.quote}</bdi>
               </blockquote>
               <figcaption className="mt-3 text-sm text-ink-soft">
                 <bdi>{item.author}</bdi>
+                {item.serviceName && (
+                  <>
+                    {" · "}
+                    <bdi>{item.serviceName}</bdi>
+                  </>
+                )}
               </figcaption>
             </figure>
           </li>

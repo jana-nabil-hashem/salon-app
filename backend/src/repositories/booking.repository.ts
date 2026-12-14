@@ -28,8 +28,10 @@ export async function findBusyIntervals(
   staffId: string,
   from: Date,
   to: Date,
+  ignoreBooking?: string,
 ): Promise<Interval[]> {
   const rows = await BookingModel.find({
+    ...(ignoreBooking && { _id: { $ne: ignoreBooking } }),
     staff: staffId,
     status: { $ne: "cancelled" },
     start: { $lt: to },
@@ -69,4 +71,52 @@ export async function insertBooking(
     throw error;
   }
   return String(id);
+}
+
+/**
+ * Moves a confirmed booking to a new start in one transaction: its old time
+ * is freed and the new time reserved. Throws a 409 if the new time is taken.
+ */
+export async function moveBooking(
+  id: string,
+  staff: mongoose.Types.ObjectId,
+  start: Date,
+  durationMinutes: number,
+): Promise<void> {
+  const bookingId = new mongoose.Types.ObjectId(id);
+  const locks = segmentsFor(start.getTime(), durationMinutes).map(
+    (segment) => ({ staff, segment, booking: bookingId }),
+  );
+  try {
+    await mongoose.connection.transaction(async (session) => {
+      const moved = await BookingModel.updateOne(
+        { _id: bookingId, status: "confirmed" },
+        { start, end: new Date(start.getTime() + durationMinutes * 60_000) },
+        { session },
+      );
+      if (!moved.modifiedCount) {
+        throw new AppError("Only a confirmed booking can be changed", 409);
+      }
+      await SlotLockModel.deleteMany({ booking: bookingId }, { session });
+      await SlotLockModel.insertMany(locks, { session });
+    });
+  } catch (error) {
+    if (isDuplicateKey(error)) throw new AppError("slot_unavailable", 409);
+    throw error;
+  }
+}
+
+/** Cancels a confirmed booking and frees its time. False if not confirmed. */
+export async function cancelBooking(id: string): Promise<boolean> {
+  let cancelled = false;
+  await mongoose.connection.transaction(async (session) => {
+    const result = await BookingModel.updateOne(
+      { _id: id, status: "confirmed" },
+      { status: "cancelled" },
+      { session },
+    );
+    cancelled = result.modifiedCount === 1;
+    if (cancelled) await SlotLockModel.deleteMany({ booking: id }, { session });
+  });
+  return cancelled;
 }
