@@ -10,6 +10,9 @@ import { customerSchema } from "../shared/schemas";
 import { AppError } from "../utils/app-error";
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i, "id_invalid");
+/** A stylist's id, or "any" to let the salon pick whoever is free. */
+export const ANY_STAFF = "any";
+const staffChoice = id.or(z.literal(ANY_STAFF));
 
 export const languageSchema = z.object({
   lang: z.enum(LOCALES).default(DEFAULT_LOCALE),
@@ -19,7 +22,7 @@ export const serviceParamsSchema = z.object({ serviceId: id });
 
 export const availabilitySchema = z.object({
   serviceId: id,
-  staffId: id,
+  staffId: staffChoice,
   date: z.iso
     .date()
     .refine(
@@ -31,7 +34,7 @@ export const availabilitySchema = z.object({
 export const bookingSchema = customerSchema.extend({
   answers: answersSchema,
   serviceId: id,
-  staffId: id,
+  staffId: staffChoice,
   start: z
     .string()
     .max(40)

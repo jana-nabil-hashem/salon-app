@@ -18,7 +18,7 @@ import { toSalonDay } from "../shared/format";
 import { AppError } from "../utils/app-error";
 import { logger } from "../utils/logger";
 import { newManageToken } from "../utils/manage-token";
-import type { BookingInput } from "../validators/booking.validator";
+import { ANY_STAFF, type BookingInput } from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
 import {
   type BookingEmailOptions,
@@ -42,9 +42,61 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
   const staff = (serviceId: string, locale: Locale): Promise<ServiceStaff> =>
     findServiceStaff(serviceId, locale);
 
-  const slots = async (query: SlotQuery): Promise<Slot[]> => {
-    const { starts } = await findAvailability(query);
-    return starts.map((start) => ({ start: new Date(start).toISOString() }));
+  /** Ids of the active stylists who offer a service. */
+  const serviceStaffIds = async (serviceId: string) =>
+    (await findServiceStaff(serviceId, "en")).map((member) => member.id);
+
+  /** Free starts; with "any", the times when at least one stylist is free. */
+  const freeStarts = async (query: SlotQuery): Promise<number[]> => {
+    if (query.staffId !== ANY_STAFF) {
+      return (await findAvailability(query)).starts;
+    }
+    const ids = await serviceStaffIds(query.serviceId);
+    if (!ids.length) throw new AppError("invalid_choice", 422);
+    const each = await Promise.all(
+      ids.map((staffId) => findAvailability({ ...query, staffId })),
+    );
+    return [...new Set(each.flatMap((found) => found.starts))].sort(
+      (a, b) => a - b,
+    );
+  };
+
+  const slots = async (query: SlotQuery): Promise<Slot[]> =>
+    (await freeStarts(query)).map((start) => ({
+      start: new Date(start).toISOString(),
+    }));
+
+  /**
+   * The stylists to try for a booking. With "any": those free at that time,
+   * least busy that day first, so work is shared fairly.
+   */
+  const candidates = async (input: BookingInput, start: number) => {
+    const date = toSalonDay(new Date(start));
+    const ids =
+      input.staffId === ANY_STAFF
+        ? await serviceStaffIds(input.serviceId)
+        : [input.staffId];
+    const found = await Promise.all(
+      ids.map((staffId) =>
+        findAvailability({ serviceId: input.serviceId, staffId, date }),
+      ),
+    );
+    const free = found.filter((option) => option.starts.includes(start));
+    if (free.length < 2) return free;
+    const loads = await Promise.all(
+      free.map((option) =>
+        BookingModel.countDocuments({
+          staff: option.staff._id,
+          status: { $ne: "cancelled" },
+          start: { $gte: new Date(start - 12 * 3_600_000) },
+          end: { $lte: new Date(start + 12 * 3_600_000) },
+        }),
+      ),
+    );
+    return free
+      .map((option, index) => ({ option, load: loads[index] ?? 0 }))
+      .sort((a, b) => a.load - b.load)
+      .map(({ option }) => option);
   };
 
   /** The links in the emails; `token` adds the customer's manage page. */
@@ -126,46 +178,50 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
   /** Re-checks the choice, saves it, then emails without delaying the reply. */
   const book = async (input: BookingInput): Promise<BookingConfirmation> => {
     const start = Date.parse(input.start);
-    const found = await findAvailability({
-      serviceId: input.serviceId,
-      staffId: input.staffId,
-      date: toSalonDay(new Date(start)),
-    });
-    if (!found.starts.includes(start)) {
-      throw new AppError("slot_unavailable", 409);
-    }
-
-    const { service } = found;
+    const options = await candidates(input, start);
+    if (!options.length) throw new AppError("slot_unavailable", 409);
     const answers = await checkAnswers("booking", input.answers);
     const { name, phone, email, locale } = input;
-    const confirmation: BookingConfirmation = {
-      serviceName: localize(service.name, locale),
-      staffName: localize(found.staff.name, locale),
-      start: new Date(start).toISOString(),
-      durationMinutes: service.durationMinutes,
-      price: service.price,
-    };
-    const { token, hash } = newManageToken();
 
-    // The transaction has the final say if two people pick one time.
-    const id = await insertBooking({
-      answers,
-      service: service._id,
-      staff: found.staff._id,
-      start: new Date(start),
-      end: new Date(start + service.durationMinutes * 60_000),
-      customer: { name, phone, email, locale },
-      manageTokenHash: hash,
-      snapshot: {
-        serviceName: localize(service.name, "en"),
-        staffName: localize(found.staff.name, "en"),
-        price: service.price,
+    // With "any", if two people take the same stylist at once, try the next.
+    for (const [index, found] of options.entries()) {
+      const { service } = found;
+      const confirmation: BookingConfirmation = {
+        serviceName: localize(service.name, locale),
+        staffName: localize(found.staff.name, locale),
+        start: new Date(start).toISOString(),
         durationMinutes: service.durationMinutes,
-      },
-    });
-
-    void notify(id, found.staff._id, confirmation, input, { answers, token });
-    return confirmation;
+        price: service.price,
+      };
+      const { token, hash } = newManageToken();
+      let id: string;
+      try {
+        // The transaction has the final say if two people pick one time.
+        id = await insertBooking({
+          answers,
+          service: service._id,
+          staff: found.staff._id,
+          start: new Date(start),
+          end: new Date(start + service.durationMinutes * 60_000),
+          customer: { name, phone, email, locale },
+          manageTokenHash: hash,
+          snapshot: {
+            serviceName: localize(service.name, "en"),
+            staffName: localize(found.staff.name, "en"),
+            price: service.price,
+            durationMinutes: service.durationMinutes,
+          },
+        });
+      } catch (error) {
+        const last = index === options.length - 1;
+        if (!last && error instanceof AppError && error.statusCode === 409)
+          continue;
+        throw error;
+      }
+      void notify(id, found.staff._id, confirmation, input, { answers, token });
+      return confirmation;
+    }
+    throw new AppError("slot_unavailable", 409);
   };
 
   return { staff, slots, book, resend, requestReview, notify };

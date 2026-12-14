@@ -4,8 +4,14 @@ import { NAV_ITEMS } from "@/constants/site";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitch } from "./language-switch";
 import { MobileMenu } from "./mobile-menu";
+import { type DayHours, OpenStatus } from "./open-status";
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  readonly openingHours: readonly DayHours[];
+  readonly holidays: readonly string[];
+}
+
+export function SiteHeader({ openingHours, holidays }: SiteHeaderProps) {
   const t = useTranslations();
 
   return (
@@ -17,6 +23,7 @@ export function SiteHeader() {
         >
           {t("common.brand")}
         </Link>
+        <OpenStatus openingHours={openingHours} holidays={holidays} />
         <nav aria-label={t("nav.label")} className="hidden gap-1 md:flex">
           {NAV_ITEMS.map((item) => (
             <Link

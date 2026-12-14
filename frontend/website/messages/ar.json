@@ -69,7 +69,9 @@
       "failed": "حدث خطأ ما. حاولي مرة أخرى.",
       "unknown_result": "تعذّر التأكد من حفظ حجزك. يرجى التواصل مع الصالون قبل المحاولة مجدداً."
     },
-    "change": "تغيير"
+    "change": "تغيير",
+    "anyStaff": "أي مصففة",
+    "anyStaffHint": "أوقات أكثر"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -144,5 +146,11 @@
     "average": "{rating} من 5",
     "count": "{count, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييماً} other {# تقييم}}",
     "rated": "التقييم {rating} من 5"
+  },
+  "openStatus": {
+    "openUntil": "مفتوح · حتى {time}",
+    "opensToday": "مغلق · يفتح الساعة {time}",
+    "opensOn": "مغلق · يفتح {day} {time}",
+    "closed": "مغلق"
   }
 }
