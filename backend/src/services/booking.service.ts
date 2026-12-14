@@ -42,6 +42,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       confirmation,
       customer,
       answers,
+      { website: env.WEB_ORIGIN, dashboard: env.DASHBOARD_ORIGIN },
     );
     await BookingModel.updateOne({ _id: id }, { emailStatus }).catch(
       (error: unknown) =>

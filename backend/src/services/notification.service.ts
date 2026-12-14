@@ -1,6 +1,7 @@
 import {
   type CustomerDetails,
   customerEmail,
+  type EmailLinks,
   ownerEmail,
 } from "../emails/booking-emails";
 import type { Mail, Mailer } from "../emails/mailer";
@@ -39,16 +40,16 @@ export function sendBookingEmails(
   booking: BookingConfirmation,
   customer: CustomerDetails,
   answers: readonly Answer[] = [],
+  links: EmailLinks = {},
 ): Promise<EmailStatus> {
   const mails: Mail[] = [
-    { to: customer.email, ...customerEmail(booking, customer) },
+    { to: customer.email, ...customerEmail(booking, customer, links) },
   ];
   if (ownerAddress) {
-    const notice = ownerEmail(booking, customer);
+    const extra = answers.map((a) => [a.label, a.value] as const);
     mails.push({
       to: ownerAddress,
-      subject: notice.subject,
-      text: notice.text + answerLines(answers),
+      ...ownerEmail(booking, customer, links, extra),
     });
   }
   return deliver(mailer, mails);
