@@ -13,6 +13,7 @@ import type { Mail } from "../../src/emails/mailer";
 import { AdminModel, AdminTypeModel } from "../../src/models/admin.model";
 import { BookingModel } from "../../src/models/booking.model";
 import { TestimonialModel } from "../../src/models/content.model";
+import { ServiceModel } from "../../src/models/service.model";
 import { SettingsModel } from "../../src/models/settings.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
 import { StaffMemberModel } from "../../src/models/staff-member.model";
@@ -352,5 +353,33 @@ describe("any available stylist", () => {
     expect(second.body.data.staffName).toBe("Lea");
     const third = await book({ staffId: "any", email: "three@example.com" });
     expect(third.status).toBe(409);
+  });
+});
+
+describe("offers", () => {
+  it("should show and charge the offer price, and ignore a higher one", async () => {
+    await ServiceModel.updateOne(
+      { _id: ids.serviceId },
+      { salePrice: 12, featured: true },
+    );
+    const { app, book } = setup();
+
+    const catalog = await request(app).get("/api/v1/catalog?lang=en");
+    expect(catalog.body.data.services[0]).toMatchObject({
+      price: 12,
+      originalPrice: 15,
+      featured: true,
+    });
+    const res = await book();
+    expect(res.body.data.price).toBe(12);
+    const saved = await BookingModel.findOne().lean();
+    expect(saved?.snapshot.price).toBe(12);
+
+    await ServiceModel.updateOne({ _id: ids.serviceId }, { salePrice: 20 });
+    const later = await request(app).get("/api/v1/catalog?lang=en");
+    expect(later.body.data.services[0]).toMatchObject({
+      price: 15,
+      originalPrice: null,
+    });
   });
 });

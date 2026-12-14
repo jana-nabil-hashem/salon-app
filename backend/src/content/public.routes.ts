@@ -10,7 +10,7 @@ import {
   TestimonialModel,
 } from "../models/content.model";
 import { ContactMessageModel, FORM_KEYS } from "../models/form.model";
-import { ServiceModel } from "../models/service.model";
+import { ServiceModel, servicePrice } from "../models/service.model";
 import { SettingsModel } from "../models/settings.model";
 import { StaffMemberModel } from "../models/staff-member.model";
 import { sendContactNotice } from "../services/notification.service";
@@ -57,7 +57,7 @@ async function siteData() {
   const [settings, navigation] = await Promise.all([
     SettingsModel.findOne({ key: "salon" })
       .select(
-        "-_id salonName openingHours holidays contact social logo seoDescription",
+        "-_id salonName openingHours holidays contact social logo seoDescription highlights",
       )
       .lean(),
     PageModel.find({ ...PUBLISHED, showInNavigation: true })
@@ -100,17 +100,35 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
     read(() =>
       ServiceModel.find(ACTIVE)
         .sort(SORT)
-        .select("slug name description category durationMinutes price image")
-        .lean(),
+        .select(
+          "slug name description category durationMinutes price salePrice featured image",
+        )
+        .lean()
+        .then((rows) =>
+          rows.map(({ salePrice: _sale, ...row }) => ({
+            ...row,
+            ...servicePrice({ price: row.price, salePrice: _sale }),
+            featured: row.featured ?? false,
+          })),
+        ),
     ),
   );
   router.get(
     "/services/:slug/details",
     read(async (params) => {
       const { slug } = validate(slugSchema, params);
-      return ServiceModel.findOne({ ...ACTIVE, slug })
-        .select("slug name description category durationMinutes price image")
+      const row = await ServiceModel.findOne({ ...ACTIVE, slug })
+        .select(
+          "slug name description category durationMinutes price salePrice featured image",
+        )
         .lean();
+      if (!row) return null;
+      const { salePrice, ...rest } = row;
+      return {
+        ...rest,
+        ...servicePrice({ price: rest.price, salePrice }),
+        featured: rest.featured ?? false,
+      };
     }),
   );
   router.get(

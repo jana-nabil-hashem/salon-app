@@ -25,7 +25,21 @@ export interface SettingsDocument {
   social?: { instagram?: string; facebook?: string; tiktok?: string };
   logo?: string;
   seoDescription?: LocalizedText;
+  /** Facts shown as badges on the website, such as "parking". */
+  highlights: Highlight[];
 }
+
+export const HIGHLIGHTS = [
+  "instant_confirmation",
+  "women_only",
+  "parking",
+  "wifi",
+  "card_payment",
+  "accessible",
+  "kids_welcome",
+  "woman_owned",
+] as const;
+export type Highlight = (typeof HIGHLIGHTS)[number];
 
 const settingsSchema = new Schema<SettingsDocument>(
   {
@@ -45,6 +59,7 @@ const settingsSchema = new Schema<SettingsDocument>(
     social: { instagram: String, facebook: String, tiktok: String },
     logo: String,
     seoDescription: localizedSchema,
+    highlights: [{ type: String, enum: HIGHLIGHTS }],
   },
   { timestamps: true },
 );

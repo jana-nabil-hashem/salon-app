@@ -19,7 +19,7 @@ function renderSection(section: Section, data: SectionData, first: boolean) {
 
   switch (section.type) {
     case "hero":
-      return <HeroSection section={section} />;
+      return <HeroSection section={section} highlights={data.highlights} />;
     case "features":
       return <FeaturesSection section={section} first={first} />;
     case "about":

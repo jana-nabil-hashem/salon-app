@@ -23,7 +23,10 @@
     "seeServices": "Explore services"
   },
   "services": {
-    "minutes": "{count} min"
+    "minutes": "{count} min",
+    "save": "−{percent}%",
+    "usualPrice": "Usual price",
+    "featured": "Featured"
   },
   "hours": {
     "closed": "Closed",
@@ -71,7 +74,13 @@
     },
     "change": "Change",
     "anyStaff": "Any stylist",
-    "anyStaffHint": "Most free times"
+    "anyStaffHint": "Most free times",
+    "categories": "Service categories",
+    "all": "All",
+    "offers": "Offers",
+    "other": "Other",
+    "search": "Search services",
+    "noMatch": "No services match. Try another word or category."
   },
   "notFound": {
     "title": "Page not found",
@@ -152,5 +161,16 @@
     "opensToday": "Closed · opens at {time}",
     "opensOn": "Closed · opens {day} {time}",
     "closed": "Closed"
+  },
+  "highlights": {
+    "label": "Good to know",
+    "instant_confirmation": "Instant confirmation",
+    "women_only": "Women only",
+    "parking": "Parking available",
+    "wifi": "Free Wi‑Fi",
+    "card_payment": "Card payments",
+    "accessible": "Wheelchair accessible",
+    "kids_welcome": "Kids welcome",
+    "woman_owned": "Woman-owned"
   }
 }

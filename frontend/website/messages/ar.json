@@ -23,7 +23,10 @@
     "seeServices": "تعرّفي على خدماتنا"
   },
   "services": {
-    "minutes": "{count} دقيقة"
+    "minutes": "{count} دقيقة",
+    "save": "−{percent}%",
+    "usualPrice": "السعر العادي",
+    "featured": "مميّزة"
   },
   "hours": {
     "closed": "مغلق",
@@ -71,7 +74,13 @@
     },
     "change": "تغيير",
     "anyStaff": "أي مصففة",
-    "anyStaffHint": "أوقات أكثر"
+    "anyStaffHint": "أوقات أكثر",
+    "categories": "أقسام الخدمات",
+    "all": "الكل",
+    "offers": "عروض",
+    "other": "أخرى",
+    "search": "ابحثي عن خدمة",
+    "noMatch": "لا توجد خدمات مطابقة. جرّبي كلمة أو قسماً آخر."
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -152,5 +161,16 @@
     "opensToday": "مغلق · يفتح الساعة {time}",
     "opensOn": "مغلق · يفتح {day} {time}",
     "closed": "مغلق"
+  },
+  "highlights": {
+    "label": "معلومات مفيدة",
+    "instant_confirmation": "تأكيد فوري",
+    "women_only": "للنساء فقط",
+    "parking": "موقف سيارات",
+    "wifi": "واي فاي مجاني",
+    "card_payment": "الدفع بالبطاقة",
+    "accessible": "مناسب للكراسي المتحرّكة",
+    "kids_welcome": "أهلاً بالأطفال",
+    "woman_owned": "تملكه امرأة"
   }
 }

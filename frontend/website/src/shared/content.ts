@@ -29,6 +29,7 @@ export const siteSchema = z.object({
     .array(z.object({ day: z.number(), opens: z.string(), closes: z.string() }))
     .default([]),
   holidays: z.array(z.string()).default([]),
+  highlights: z.array(z.string()).default([]),
 });
 
 export const serviceListSchema = z.array(
@@ -39,6 +40,8 @@ export const serviceListSchema = z.array(
     image: text,
     durationMinutes: z.number(),
     price: z.number(),
+    originalPrice: z.number().nullable().default(null),
+    featured: z.boolean().default(false),
   }),
 );
 
