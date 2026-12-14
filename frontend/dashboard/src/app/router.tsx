@@ -20,6 +20,7 @@ import { MediaPage } from "@/features/media/media-page";
 import { OverviewPage } from "@/features/overview/overview-page";
 import { PageEditor } from "@/features/pages/page-editor";
 import { PagesList } from "@/features/pages/pages-list";
+import { ReviewsPage } from "@/features/reviews/reviews-page";
 import { ServiceEditor, ServicesList } from "@/features/services/service-pages";
 import { StaffEditor, TeamList } from "@/features/team/team-pages";
 
@@ -44,6 +45,7 @@ const CONNECTED: Partial<Record<string, ReactNode>> = {
   "/team": <TeamList />,
   "/hours": <HoursPage />,
   "/accounts": <AccountsPage />,
+  "/reviews": <ReviewsPage />,
 };
 
 export const router = createBrowserRouter([
