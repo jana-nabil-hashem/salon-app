@@ -63,7 +63,8 @@ function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {
     });
   }, [step]);
 
-  if (state.confirmation) return <Success booking={state.confirmation} />;
+  if (state.confirmation)
+    return <Success booking={state.confirmation} name={state.customerName} />;
 
   const go = (next: BookingStep) => dispatch({ type: "go", step: next });
   const total = chosen.reduce((sum, s) => sum + s.price, 0);
@@ -183,7 +184,9 @@ function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {
           apiUrl={apiUrl}
           choice={{ serviceIds, staffId: staff.id, start }}
           summary={summary}
-          onDone={(confirmation) => dispatch({ type: "done", confirmation })}
+          onDone={(confirmation, name) =>
+            dispatch({ type: "done", confirmation, name })
+          }
           onTaken={() => {
             dispatch({ type: "taken" });
             queryClient.invalidateQueries({ queryKey: ["slots"] });

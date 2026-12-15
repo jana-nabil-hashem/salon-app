@@ -14,6 +14,8 @@ export interface BookingState {
   readonly date: string | null;
   readonly start: string | null;
   readonly confirmation: BookingConfirmation | null;
+  /** The name the customer typed, to greet them when it is booked. */
+  readonly customerName: string;
   /** Set when someone else took the chosen time. */
   readonly slotTaken: boolean;
 }
@@ -25,7 +27,7 @@ export type BookingAction =
   | { type: "start"; start: string }
   | { type: "go"; step: BookingStep }
   | { type: "taken" }
-  | { type: "done"; confirmation: BookingConfirmation };
+  | { type: "done"; confirmation: BookingConfirmation; name: string };
 
 export const initialState: BookingState = {
   step: 1,
@@ -34,6 +36,7 @@ export const initialState: BookingState = {
   date: null,
   start: null,
   confirmation: null,
+  customerName: "",
   slotTaken: false,
 };
 
@@ -78,6 +81,10 @@ export function bookingReducer(
     case "taken":
       return { ...state, step: 3, start: null, slotTaken: true };
     case "done":
-      return { ...state, confirmation: action.confirmation };
+      return {
+        ...state,
+        confirmation: action.confirmation,
+        customerName: action.name,
+      };
   }
 }

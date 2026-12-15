@@ -94,7 +94,12 @@
     "services": "Services",
     "stylist": "Stylist",
     "when": "When",
-    "total": "Total"
+    "total": "Total",
+    "confirmedTitle": "Your appointment is confirmed!",
+    "seeYou": "Thank you, {name}. We cannot wait to see you ♥",
+    "seeYouNoName": "Thank you. We cannot wait to see you ♥",
+    "service": "Service",
+    "addToCalendar": "Add to my calendar"
   },
   "notFound": {
     "title": "Page not found",
