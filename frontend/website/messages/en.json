@@ -26,7 +26,8 @@
     "minutes": "{count} min",
     "save": "−{percent}%",
     "usualPrice": "Usual price",
-    "featured": "Featured"
+    "featured": "Featured",
+    "seeAll": "See all {count} services"
   },
   "hours": {
     "closed": "Closed",

@@ -26,7 +26,8 @@
     "minutes": "{count} دقيقة",
     "save": "−{percent}%",
     "usualPrice": "السعر العادي",
-    "featured": "مميّزة"
+    "featured": "مميّزة",
+    "seeAll": "كل الخدمات ({count})"
   },
   "hours": {
     "closed": "مغلق",

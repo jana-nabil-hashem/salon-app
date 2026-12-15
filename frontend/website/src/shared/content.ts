@@ -38,6 +38,7 @@ export const serviceListSchema = z.array(
     name: z.string(),
     description: text,
     image: text,
+    category: text,
     durationMinutes: z.number(),
     price: z.number(),
     originalPrice: z.number().nullable().default(null),
