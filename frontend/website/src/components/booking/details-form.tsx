@@ -16,7 +16,7 @@ interface DetailsFormProps {
     start: string;
   };
   readonly summary: ReactNode;
-  readonly onDone: (confirmation: BookingConfirmation) => void;
+  readonly onDone: (confirmation: BookingConfirmation, name: string) => void;
   readonly onTaken: () => void;
 }
 
@@ -58,6 +58,7 @@ export function DetailsForm(props: DetailsFormProps) {
               ...request,
               website: values.website,
             }),
+            customer.name,
           );
         } catch (error) {
           if (error instanceof ApiError && error.status === 409) {

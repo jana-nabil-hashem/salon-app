@@ -35,6 +35,67 @@ html[lang="en"] {
   animation: rise 400ms ease-out both;
 }
 
+/* The booking-confirmed tick: pops in, then a soft ring spreads out. */
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-70px) scale(1);
+  }
+}
+
+.animate-pop {
+  animation: pop 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-ring {
+  animation: ring 1.6s ease-out 400ms 2 both;
+}
+
+.animate-float-up {
+  animation: float-up 1.8s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop,
+  .animate-ring,
+  .animate-float-up,
+  .animate-rise {
+    animation: none;
+  }
+}
+
 /* Scroll reveal as an enhancement: content stays visible where unsupported. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
