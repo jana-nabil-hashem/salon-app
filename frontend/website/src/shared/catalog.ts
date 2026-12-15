@@ -20,6 +20,10 @@ export const catalogResponseSchema = z.object({
         id: z.string(),
         name: z.string(),
         role: z.string().nullable(),
+        rating: z
+          .object({ average: z.number(), count: z.number() })
+          .nullable()
+          .default(null),
       }),
     ),
   }),

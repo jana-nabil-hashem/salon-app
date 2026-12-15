@@ -173,7 +173,8 @@
   "reviews": {
     "average": "{rating} من 5",
     "count": "{count, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييماً} other {# تقييم}}",
-    "rated": "التقييم {rating} من 5"
+    "rated": "التقييم {rating} من 5",
+    "withStylist": "مع {name}"
   },
   "openStatus": {
     "openUntil": "مفتوح · حتى {time}",

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { RatingBadge } from "@/components/ui/rating-badge";
 import { fetchStaff } from "@/services/booking-api";
 import type { StaffMember } from "@/shared";
 import { Choice, LoadError, Loading, Step } from "./parts";
@@ -42,6 +43,7 @@ export function StaffStep(props: StaffStepProps) {
                   id: ANY_STAFF,
                   name: t("anyStaff"),
                   role: t("anyStaffHint"),
+                  rating: null,
                 })
               }
               className="p-4 text-center"
@@ -79,6 +81,10 @@ export function StaffStep(props: StaffStepProps) {
                   <bdi>{member.role}</bdi>
                 </span>
               )}
+              <RatingBadge
+                rating={member.rating}
+                className="mt-1 justify-center text-xs"
+              />
             </Choice>
           ))}
         </div>

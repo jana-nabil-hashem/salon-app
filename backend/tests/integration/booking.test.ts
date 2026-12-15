@@ -78,7 +78,7 @@ describe("catalog and lookups", () => {
     );
 
     expect(res.body.data).toEqual([
-      { id: ids.staffId, name: "Sam", role: "Hair" },
+      { id: ids.staffId, name: "Sam", role: "Hair", rating: null },
     ]);
   });
 
@@ -330,6 +330,42 @@ describe("the customer's manage link", () => {
       comment: "Lovely cut, thank you!",
     });
   });
+
+  it("should give a stylist the average stars of her published reviews", async () => {
+    const { app, base } = await bookWithLink();
+    await BookingModel.updateOne({}, { status: "completed" });
+    await request(app)
+      .post(`${base}/review`)
+      .send({ rating: 4, comment: "Nice cut" });
+    const staffUrl = `/api/v1/services/${ids.serviceId}/staff`;
+
+    // Hidden reviews do not count.
+    expect((await request(app).get(staffUrl)).body.data[0].rating).toBeNull();
+    // An older review knows its stylist only through its booking.
+    await TestimonialModel.updateOne(
+      {},
+      { isPublished: true, $unset: { staff: 1 } },
+    );
+    await TestimonialModel.create({
+      author: "Rana K.",
+      quote: { en: "Great" },
+      rating: 5,
+      staff: ids.staffId,
+      isPublished: true,
+    });
+
+    const staff = await request(app).get(staffUrl);
+    expect(staff.body.data[0].rating).toEqual({ average: 4.5, count: 2 });
+    const team = await request(app).get("/api/v1/team");
+    const sam = team.body.data.find((m: { name: string }) => m.name === "Sam");
+    expect(sam.rating).toEqual({ average: 4.5, count: 2 });
+    const reviews = await request(app).get("/api/v1/testimonials");
+    expect(reviews.body.data[0]).toMatchObject({
+      staffName: "Sam",
+      serviceName: "Cut",
+    });
+    expect(reviews.body.data[0].booking).toBeUndefined();
+  });
 });
 
 describe("any available stylist", () => {
@@ -398,7 +434,7 @@ describe("several services in one booking", () => {
       .get("/api/v1/staff-for")
       .query({ serviceIds: both.join(",") });
     expect(team.body.data).toEqual([
-      { id: ids.staffId, name: "Sam", role: "Hair" },
+      { id: ids.staffId, name: "Sam", role: "Hair", rating: null },
     ]);
     const free = await request(app)
       .get("/api/v1/availability")

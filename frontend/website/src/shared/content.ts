@@ -47,7 +47,16 @@ export const serviceListSchema = z.array(
 );
 
 export const teamListSchema = z.array(
-  z.object({ id: z.string(), name: z.string(), role: text, image: text }),
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    role: text,
+    image: text,
+    rating: z
+      .object({ average: z.number(), count: z.number() })
+      .nullable()
+      .default(null),
+  }),
 );
 
 export const galleryListSchema = z.array(
@@ -61,6 +70,8 @@ export const testimonialListSchema = z.array(
     quote: z.string(),
     rating: z.number().int().min(1).max(5).optional(),
     serviceName: z.string().optional(),
+    staffName: z.string().optional(),
+    createdAt: z.string().optional(),
   }),
 );
 

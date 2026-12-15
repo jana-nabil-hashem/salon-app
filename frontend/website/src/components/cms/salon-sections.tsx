@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { PriceTag } from "@/components/ui/price-tag";
+import { RatingBadge } from "@/components/ui/rating-badge";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { Section, ServiceCard, TeamCard } from "@/shared/content";
@@ -157,6 +158,10 @@ export function TeamSection({ section, items }: ListProps<TeamCard>) {
             <p className="text-sm text-ink-soft">
               <bdi>{member.role}</bdi>
             </p>
+            <RatingBadge
+              rating={member.rating}
+              className="mt-2 justify-center"
+            />
           </li>
         ))}
       </ul>

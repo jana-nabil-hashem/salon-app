@@ -1,5 +1,7 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { timeAgo } from "@/lib/time-ago";
 import type { SectionData } from "@/services/content";
+import type { Locale } from "@/shared";
 import type { Faq, GalleryImage, Section, Testimonial } from "@/shared/content";
 import { Block } from "./block";
 import { CmsImage } from "./cms-image";
@@ -50,6 +52,7 @@ function Stars({
 
 export function TestimonialsSection(props: ListProps<Testimonial>) {
   const t = useTranslations("reviews");
+  const locale = useLocale() as Locale; // the layout allows only known locales
   const rated = props.items.filter((item) => item.rating);
   const average = rated.length
     ? rated.reduce((sum, item) => sum + (item.rating ?? 0), 0) / rated.length
@@ -85,14 +88,33 @@ export function TestimonialsSection(props: ListProps<Testimonial>) {
               <blockquote className="font-display mt-2 text-lg">
                 <bdi>{item.quote}</bdi>
               </blockquote>
-              <figcaption className="mt-3 text-sm text-ink-soft">
-                <bdi>{item.author}</bdi>
-                {item.serviceName && (
-                  <>
-                    {" · "}
-                    <bdi>{item.serviceName}</bdi>
-                  </>
-                )}
+              <figcaption className="mt-4 flex items-center gap-3 text-sm">
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blush font-semibold text-rose-deep"
+                >
+                  {item.author.charAt(0)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">
+                    <bdi>{item.author}</bdi>
+                  </span>
+                  <span className="block text-ink-soft">
+                    {[
+                      item.createdAt && timeAgo(item.createdAt, locale),
+                      item.serviceName,
+                      item.staffName &&
+                        t("withStylist", { name: item.staffName }),
+                    ]
+                      .filter(Boolean)
+                      .map((part, index) => (
+                        <span key={String(part)}>
+                          {index > 0 && " · "}
+                          <bdi>{part}</bdi>
+                        </span>
+                      ))}
+                  </span>
+                </span>
               </figcaption>
             </figure>
           </li>
