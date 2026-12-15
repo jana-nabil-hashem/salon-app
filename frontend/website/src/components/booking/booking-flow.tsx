@@ -14,6 +14,7 @@ import {
   formatPrice,
   formatTime,
   type Locale,
+  SALON_TIME_ZONE,
   type Service,
 } from "@/shared";
 import {
@@ -24,7 +25,7 @@ import {
 } from "./booking-state";
 import { DetailsForm } from "./details-form";
 import { ServiceStep } from "./service-step";
-import { StaffStep } from "./staff-step";
+import { ANY_STAFF, StaffStep } from "./staff-step";
 import { Success } from "./success";
 import { TimeStep } from "./time-step";
 
@@ -32,18 +33,41 @@ interface BookingFlowProps {
   readonly apiUrl: string;
   readonly services: readonly Service[];
   readonly initialServiceId: string | null;
+  /** A free time picked in the chat: the booking opens at the details step. */
+  readonly initialStart: string | null;
 }
 
 const STEPS = 4;
 
 /** Four steps, one at a time: services, stylist, day and time, details. */
-function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {
+/** The salon day ("YYYY-MM-DD") of a moment. */
+const salonDay = (date: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: SALON_TIME_ZONE }).format(date);
+
+function Steps({
+  apiUrl,
+  services,
+  initialServiceId,
+  initialStart,
+}: BookingFlowProps) {
   const t = useTranslations("booking");
   const tServices = useTranslations("services");
   const locale = useLocale() as Locale; // the layout allows only known locales
   const [state, dispatch] = useReducer(bookingReducer, initialState, (base) => {
     const first = services.find((item) => item.id === initialServiceId);
-    return { ...base, services: first ? [first] : [] };
+    if (!first) return base;
+    const start = initialStart ? new Date(initialStart) : null;
+    if (!start || Number.isNaN(start.getTime()) || start <= new Date())
+      return { ...base, services: [first] };
+    // Any stylist who is free then; the backend picks one when booking.
+    return {
+      ...base,
+      services: [first],
+      staff: { id: ANY_STAFF, name: t("anyStaff"), role: null, rating: null },
+      date: salonDay(start),
+      start: start.toISOString(),
+      step: 4 as const,
+    };
   });
   const { step, staff, date, start } = state;
   const chosen = state.services;

@@ -314,7 +314,7 @@ function oneLetterApart(a: string, b: string): boolean {
   return false;
 }
 
-function hasWord(text: string, word: string): boolean {
+export function hasWord(text: string, word: string): boolean {
   const target = normalize(word);
   if (` ${text} `.includes(` ${target} `)) return true;
   // Forgive one missing or extra letter in longer single words only, so
@@ -329,7 +329,7 @@ function findTopics(text: string): Topic[] {
   ).map(([topic]) => topic);
 }
 
-function findCategory(
+export function findCategory(
   text: string,
   data: SalonData,
 ): SalonData["services"] | null {
@@ -345,9 +345,9 @@ function findCategory(
   return matches.length ? matches : null;
 }
 
-type Day = "today" | "tomorrow";
+export type Day = "today" | "tomorrow";
 
-function findDay(text: string): Day | null {
+export function findDay(text: string): Day | null {
   if (TOMORROW_WORDS.some((w) => hasWord(text, w))) return "tomorrow";
   if (TODAY_WORDS.some((w) => hasWord(text, w))) return "today";
   return null;
@@ -465,6 +465,14 @@ const ANSWER_ORDER: Topic[] = [
   "booking",
 ];
 
+/** The one service a message names, such as "addesh el blow dry". */
+export function findService(
+  text: string,
+  data: SalonData,
+): SalonData["services"][number] | undefined {
+  return data.services.find((s) => s.names.some((name) => hasWord(text, name)));
+}
+
 /**
  * Answers common questions without AI, from the salon's own data. One message
  * can ask several things ("prices and hours"); each gets its own paragraph.
@@ -475,15 +483,33 @@ export function faqReply(
   data: SalonData,
   now: Date = new Date(),
 ): string {
+  return faqAnswer(message, locale, data, now).text;
+}
+
+/** The reply, and whether the bot understood the question at all. */
+export function faqAnswer(
+  message: string,
+  locale: Locale,
+  data: SalonData,
+  now: Date = new Date(),
+): { text: string; understood: boolean } {
+  const text = answer(message, locale, data, now);
+  return { text, understood: !text.startsWith(T[locale].fallback) };
+}
+
+function answer(
+  message: string,
+  locale: Locale,
+  data: SalonData,
+  now: Date,
+): string {
   const t = T[locale];
   const text = normalize(message);
   const topics = findTopics(text);
   const asked = ANSWER_ORDER.filter((topic) => topics.includes(topic));
 
   // A question that names one service gets just that service.
-  const service = data.services.find((s) =>
-    s.names.some((name) => hasWord(text, name)),
-  );
+  const service = findService(text, data);
   if (service && asked.every((topic) => topic === "services"))
     return t.service(service.name, service.price, service.minutes);
 

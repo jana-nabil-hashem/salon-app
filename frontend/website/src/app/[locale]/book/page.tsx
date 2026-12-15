@@ -23,7 +23,7 @@ export async function generateMetadata({
 }
 
 interface BookPageProps extends LocaleParams {
-  readonly searchParams: Promise<{ service?: string }>;
+  readonly searchParams: Promise<{ service?: string; start?: string }>;
 }
 
 export default async function BookPage({
@@ -42,9 +42,12 @@ export default async function BookPage({
       <h1 className="font-display text-4xl text-rose-deep">{t("title")}</h1>
       {catalog?.services.length ? (
         <BookingFlow
+          // A new link from the chat starts a fresh booking.
+          key={`${query.service}-${query.start}`}
           apiUrl={config.apiUrl}
           services={catalog.services}
           initialServiceId={query.service ?? null}
+          initialStart={query.start ?? null}
         />
       ) : (
         <p role="alert" className="mt-8 rounded-2xl bg-blush p-6">

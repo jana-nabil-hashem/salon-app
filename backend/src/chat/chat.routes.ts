@@ -36,8 +36,8 @@ export function chatRouter(service: ChatService): Router {
   });
   router.post("/", limit, async (req, res) => {
     const { lang, messages } = validate(chatSchema, req.body);
-    const reply = await service.reply(messages, lang);
-    res.json({ success: true, data: { reply } });
+    const answer = await service.reply(messages, lang);
+    res.json({ success: true, data: answer });
   });
   return router;
 }
