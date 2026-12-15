@@ -10,7 +10,6 @@ import { Step } from "./parts";
 
 // Tab keys that are not category names.
 const ALL = "\u0000all";
-const FEATURED = "\u0000featured";
 const OFFERS = "\u0000offers";
 const OTHER = "\u0000other";
 
@@ -32,25 +31,21 @@ export function ServiceStep(props: ServiceStepProps) {
   ];
   const tabs = [
     ALL,
-    ...(props.services.some((s) => s.featured) ? [FEATURED] : []),
     ...(props.services.some((s) => s.originalPrice != null) ? [OFFERS] : []),
     ...(categories.length > 1 ? categories : []),
   ];
   const tabLabel = (key: string) =>
     key === ALL
       ? t("booking.all")
-      : key === FEATURED
-        ? `★ ${t("services.featured")}`
-        : key === OFFERS
-          ? t("booking.offers")
-          : key === OTHER
-            ? t("booking.other")
-            : key;
+      : key === OFFERS
+        ? t("booking.offers")
+        : key === OTHER
+          ? t("booking.other")
+          : key;
 
   const visible = props.services.filter((service) => {
     const term = search.trim().toLowerCase();
     if (term && !service.name.toLowerCase().includes(term)) return false;
-    if (tab === FEATURED) return service.featured;
     if (tab === OFFERS) return service.originalPrice != null;
     if (tab !== ALL) return (service.category ?? OTHER) === tab;
     return true;
@@ -80,11 +75,6 @@ export function ServiceStep(props: ServiceStepProps) {
         <span className="min-w-0">
           <span className="block font-semibold">
             <bdi>{service.name}</bdi>
-            {service.featured && (
-              <span className="ms-2 text-xs font-semibold text-rose-dark">
-                ★ {t("services.featured")}
-              </span>
-            )}
           </span>
           <span className="block text-sm text-ink-soft">
             {t("services.minutes", { count: service.durationMinutes })}

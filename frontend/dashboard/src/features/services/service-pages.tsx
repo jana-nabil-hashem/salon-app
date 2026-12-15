@@ -152,10 +152,6 @@ export function ServiceEditor() {
             </p>
             <PickerField name="image" />
             <CheckField
-              name="featured"
-              label="Featured (shown first, with a star)"
-            />
-            <CheckField
               name="isActive"
               label="Active (shown on the website and bookable)"
             />

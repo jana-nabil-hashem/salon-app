@@ -7,7 +7,6 @@ export interface Service {
   readonly price: number;
   /** The usual price while on offer, otherwise null. */
   readonly originalPrice: number | null;
-  readonly featured: boolean;
   readonly category: string | null;
 }
 

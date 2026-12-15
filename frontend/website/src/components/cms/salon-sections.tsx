@@ -3,14 +3,24 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { PriceTag } from "@/components/ui/price-tag";
 import { RatingBadge } from "@/components/ui/rating-badge";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import type { Section, ServiceCard, TeamCard } from "@/shared/content";
 import { Block } from "./block";
 import { CmsImage } from "./cms-image";
 
-/** Featured services first; otherwise the order set in the dashboard. */
-const featuredFirst = <T extends { featured: boolean }>(items: readonly T[]) =>
-  [...items].sort((a, b) => Number(b.featured) - Number(a.featured));
+/** One service from each category first, so the home page shows the range. */
+function varietyFirst<T extends { category?: string | null }>(
+  items: readonly T[],
+): T[] {
+  const seen = new Set<string>();
+  const first: T[] = [];
+  const rest: T[] = [];
+  for (const item of items) {
+    const key = item.category ?? "";
+    (seen.has(key) ? rest : first).push(item);
+    seen.add(key);
+  }
+  return [...first, ...rest];
+}
 
 const HOME_LIMIT = 6;
 
@@ -22,7 +32,7 @@ interface ListProps<T> {
 export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
   const t = useTranslations();
   // The home page shows a few; the booking page lists them all by category.
-  const shown = featuredFirst(items).slice(0, HOME_LIMIT);
+  const shown = varietyFirst(items).slice(0, HOME_LIMIT);
 
   return (
     <Block section={section} id="services">
@@ -30,23 +40,13 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
         {shown.map((service) => (
           <li
             key={service.id}
-            className={cn(
-              "flex flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg",
-              service.featured && "ring-2 ring-rose",
-            )}
+            className="flex flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg"
           >
-            <div className="flex min-h-6 items-center justify-between gap-2">
-              {service.category && (
-                <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
-                  <bdi>{service.category}</bdi>
-                </span>
-              )}
-              {service.featured && (
-                <span className="ms-auto rounded-full bg-blush px-3 py-1 text-xs font-semibold text-rose-deep">
-                  ★ {t("services.featured")}
-                </span>
-              )}
-            </div>
+            {service.category && (
+              <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+                <bdi>{service.category}</bdi>
+              </p>
+            )}
             <div className="flex flex-1 flex-col pt-3">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-display text-xl">

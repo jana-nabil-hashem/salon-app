@@ -396,7 +396,7 @@ describe("offers", () => {
   it("should show and charge the offer price, and ignore a higher one", async () => {
     await ServiceModel.updateOne(
       { _id: ids.serviceId },
-      { salePrice: 12, featured: true },
+      { salePrice: 12 },
     );
     const { app, book } = setup();
 
@@ -404,7 +404,6 @@ describe("offers", () => {
     expect(catalog.body.data.services[0]).toMatchObject({
       price: 12,
       originalPrice: 15,
-      featured: true,
     });
     const res = await book();
     expect(res.body.data.price).toBe(12);
