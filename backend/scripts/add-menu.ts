@@ -102,17 +102,6 @@ const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
     ],
   },
   {
-    category: { en: "Waxing", ar: "إزالة الشعر بالشمع" },
-    items: [
-      { en: "Full legs wax", ar: "شمع الساقين كاملة", price: 20, minutes: 45 },
-      { en: "Half legs wax", ar: "شمع نصف الساقين", price: 12, minutes: 30 },
-      { en: "Full arms wax", ar: "شمع اليدين كاملة", price: 14, minutes: 30 },
-      { en: "Underarm wax", ar: "شمع تحت الإبط", price: 6, minutes: 15 },
-      { en: "Face wax", ar: "شمع الوجه", price: 10, minutes: 20 },
-      { en: "Bikini wax", ar: "شمع البكيني", price: 15, minutes: 30 },
-    ],
-  },
-  {
     category: { en: "Facials", ar: "العناية بالبشرة" },
     items: [
       { en: "Facial", ar: "تنظيف بشرة", price: 30, minutes: 60 },
@@ -161,7 +150,7 @@ const ROLE_CATEGORIES: [RegExp, string[]][] = [
   [/makeup|lash|brow/i, ["Makeup", "Brows & Lashes"]],
   [
     /esthetic|skin|facial|spa|massage|wax/i,
-    ["Facials", "Waxing", "Brows & Lashes", "Massage"],
+    ["Facials", "Brows & Lashes", "Massage"],
   ],
 ];
 
