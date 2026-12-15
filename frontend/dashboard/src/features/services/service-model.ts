@@ -9,7 +9,6 @@ export const serviceSchema = z.object({
   durationMinutes: z.number(),
   price: z.number(),
   salePrice: z.number().nullish(),
-  featured: z.boolean().default(false),
   image: optionalString,
   isActive: z.boolean().default(true),
 });
@@ -22,7 +21,6 @@ export const toForm = (service?: Service) => ({
   durationMinutes: String(service?.durationMinutes ?? 30),
   price: String(service?.price ?? ""),
   salePrice: service?.salePrice == null ? "" : String(service.salePrice),
-  featured: service?.featured ?? false,
   image: service?.image ?? "",
   isActive: service?.isActive ?? true,
 });
@@ -66,7 +64,6 @@ export function toBody(form: ServiceForm, isNew: boolean) {
     price,
     // null ends the offer.
     salePrice: sale,
-    featured: form.featured,
     image: form.image,
     isActive: form.isActive,
     // null removes a saved value; a new record simply leaves it out.

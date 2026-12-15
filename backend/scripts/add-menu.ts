@@ -16,7 +16,6 @@ interface Item {
   price: number;
   minutes: number;
   salePrice?: number;
-  featured?: boolean;
 }
 
 const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
@@ -27,13 +26,7 @@ const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
       { en: "Blow dry", ar: "سشوار", price: 12, minutes: 30 },
       { en: "Waves & curls", ar: "تمويج وكيرلي", price: 18, minutes: 45 },
       { en: "Hair updo", ar: "تسريحة مرفوعة", price: 35, minutes: 60 },
-      {
-        en: "Bridal hair",
-        ar: "تسريحة عروس",
-        price: 80,
-        minutes: 90,
-        featured: true,
-      },
+      { en: "Bridal hair", ar: "تسريحة عروس", price: 80, minutes: 90 },
       { en: "Kids haircut", ar: "قص شعر أطفال", price: 10, minutes: 30 },
     ],
   },
@@ -42,13 +35,7 @@ const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
     items: [
       { en: "Hair color", ar: "صبغة شعر", price: 60, minutes: 120 },
       { en: "Root touch-up", ar: "صبغة جذور", price: 35, minutes: 75 },
-      {
-        en: "Balayage",
-        ar: "بالياج",
-        price: 110,
-        minutes: 180,
-        featured: true,
-      },
+      { en: "Balayage", ar: "بالياج", price: 110, minutes: 180 },
       { en: "Highlights", ar: "هايلايت", price: 80, minutes: 150 },
       { en: "Hair treatment", ar: "علاج الشعر", price: 35, minutes: 60 },
       {
@@ -78,13 +65,7 @@ const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
   {
     category: { en: "Permanent Nails", ar: "أظافر دائمة" },
     items: [
-      {
-        en: "Gel polish (hands)",
-        ar: "جل لليدين",
-        price: 20,
-        minutes: 45,
-        featured: true,
-      },
+      { en: "Gel polish (hands)", ar: "جل لليدين", price: 20, minutes: 45 },
       { en: "Gel polish (feet)", ar: "جل للقدمين", price: 22, minutes: 45 },
       { en: "Nail extensions", ar: "تركيب أظافر", price: 40, minutes: 90 },
       { en: "Gel removal", ar: "إزالة الجل", price: 8, minutes: 20 },
@@ -117,7 +98,6 @@ const MENU: { category: { en: string; ar: string }; items: Item[] }[] = [
         price: 60,
         minutes: 60,
         salePrice: 50,
-        featured: true,
       },
     ],
   },
@@ -191,7 +171,6 @@ for (const { category, items } of MENU) {
       durationMinutes: item.minutes,
       price: item.price,
       ...(item.salePrice !== undefined && { salePrice: item.salePrice }),
-      featured: item.featured ?? false,
       order,
       isActive: true,
     });

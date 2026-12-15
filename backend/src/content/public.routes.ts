@@ -102,14 +102,13 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
       ServiceModel.find(ACTIVE)
         .sort(SORT)
         .select(
-          "slug name description category durationMinutes price salePrice featured image",
+          "slug name description category durationMinutes price salePrice image",
         )
         .lean()
         .then((rows) =>
           rows.map(({ salePrice: _sale, ...row }) => ({
             ...row,
             ...servicePrice({ price: row.price, salePrice: _sale }),
-            featured: row.featured ?? false,
           })),
         ),
     ),
@@ -120,7 +119,7 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
       const { slug } = validate(slugSchema, params);
       const row = await ServiceModel.findOne({ ...ACTIVE, slug })
         .select(
-          "slug name description category durationMinutes price salePrice featured image",
+          "slug name description category durationMinutes price salePrice image",
         )
         .lean();
       if (!row) return null;
@@ -128,7 +127,6 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
       return {
         ...rest,
         ...servicePrice({ price: rest.price, salePrice }),
-        featured: rest.featured ?? false,
       };
     }),
   );

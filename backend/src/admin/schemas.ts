@@ -60,7 +60,6 @@ export const serviceSchema = z.strictObject({
   price: z.number().min(0).max(100_000),
   // null ends the offer.
   salePrice: z.number().min(0).max(100_000).nullable().optional(),
-  featured: z.boolean().optional(),
   image: image.optional(),
   order: order.optional(),
   isActive: z.boolean().optional(),

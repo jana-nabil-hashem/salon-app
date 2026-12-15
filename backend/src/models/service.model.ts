@@ -12,7 +12,6 @@ export interface ServiceDocument {
   /** A lower price while on offer; ignored unless below `price`. */
   salePrice?: number;
   /** Shown first and marked on the website. */
-  featured: boolean;
   image?: string;
   order: number;
   isActive: boolean;
@@ -39,7 +38,6 @@ const serviceSchema = new Schema<ServiceDocument>(
     },
     price: { type: Number, required: true, min: 0 },
     salePrice: { type: Number, min: 0 },
-    featured: { type: Boolean, default: false },
     image: String,
     order: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },

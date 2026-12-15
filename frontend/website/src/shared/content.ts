@@ -42,7 +42,6 @@ export const serviceListSchema = z.array(
     durationMinutes: z.number(),
     price: z.number(),
     originalPrice: z.number().nullable().default(null),
-    featured: z.boolean().default(false),
   }),
 );
 
