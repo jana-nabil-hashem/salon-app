@@ -126,7 +126,7 @@ export function ServiceStep(props: ServiceStepProps) {
         <div
           role="tablist"
           aria-label={t("booking.categories")}
-          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         >
           {tabs.map((key) => (
             <button
