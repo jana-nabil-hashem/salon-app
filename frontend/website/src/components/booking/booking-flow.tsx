@@ -6,11 +6,23 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useReducer, useState } from "react";
-import { formatDate, formatTime, type Locale, type Service } from "@/shared";
-import { bookingReducer, initialState } from "./booking-state";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { cn } from "@/lib/utils";
+import {
+  formatDate,
+  formatPrice,
+  formatTime,
+  type Locale,
+  type Service,
+} from "@/shared";
+import {
+  type BookingStep,
+  bookingReducer,
+  canContinue,
+  initialState,
+} from "./booking-state";
 import { DetailsForm } from "./details-form";
-import { InView } from "./parts";
 import { ServiceStep } from "./service-step";
 import { StaffStep } from "./staff-step";
 import { Success } from "./success";
@@ -22,69 +34,202 @@ interface BookingFlowProps {
   readonly initialServiceId: string | null;
 }
 
+const STEPS = 4;
+
+/** Four steps, one at a time: services, stylist, day and time, details. */
 function Steps({ apiUrl, services, initialServiceId }: BookingFlowProps) {
   const t = useTranslations("booking");
+  const tServices = useTranslations("services");
   const locale = useLocale() as Locale; // the layout allows only known locales
-  const [state, dispatch] = useReducer(
-    bookingReducer,
-    initialState,
-    (base) => ({
-      ...base,
-      service: services.find((item) => item.id === initialServiceId) ?? null,
-    }),
-  );
-  const { service, staff, date, start } = state;
+  const [state, dispatch] = useReducer(bookingReducer, initialState, (base) => {
+    const first = services.find((item) => item.id === initialServiceId);
+    return { ...base, services: first ? [first] : [] };
+  });
+  const { step, staff, date, start } = state;
+  const chosen = state.services;
+  const serviceIds = chosen.map((s) => s.id);
   const queryClient = useQueryClient();
+  const top = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+
+  // Each new step starts at the top of the page.
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    top.current?.scrollIntoView({
+      behavior: calm ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [step]);
 
   if (state.confirmation) return <Success booking={state.confirmation} />;
 
+  const go = (next: BookingStep) => dispatch({ type: "go", step: next });
+  const total = chosen.reduce((sum, s) => sum + s.price, 0);
+  const minutes = chosen.reduce((sum, s) => sum + s.durationMinutes, 0);
+  const names = chosen.map((s) => s.name).join(" + ");
+
+  const summary = (
+    <dl className="grid gap-1">
+      <div className="flex justify-between gap-3">
+        <dt className="text-ink-soft">{t("services")}</dt>
+        <dd className="text-end font-semibold">
+          <bdi>{names}</bdi>
+        </dd>
+      </div>
+      {staff && (
+        <div className="flex justify-between gap-3">
+          <dt className="text-ink-soft">{t("stylist")}</dt>
+          <dd className="text-end font-semibold">
+            <bdi>{staff.name}</bdi>
+          </dd>
+        </div>
+      )}
+      {start && (
+        <div className="flex justify-between gap-3">
+          <dt className="text-ink-soft">{t("when")}</dt>
+          <dd className="text-end font-semibold">
+            {formatDate(start, locale)} ·{" "}
+            <bdi dir="ltr">{formatTime(start, locale)}</bdi>
+          </dd>
+        </div>
+      )}
+      <div className="flex justify-between gap-3 border-t border-white pt-1">
+        <dt className="text-ink-soft">{t("total")}</dt>
+        <dd className="text-end font-semibold">
+          {formatPrice(total, locale)} ·{" "}
+          {tServices("minutes", { count: minutes })}
+        </dd>
+      </div>
+    </dl>
+  );
+
   return (
-    <>
-      <ServiceStep
-        services={services}
-        selected={service}
-        onSelect={(next) => dispatch({ type: "service", service: next })}
-      />
-      {service && (
+    <div ref={top} className="scroll-mt-24 pb-32">
+      <div className="mt-8 flex items-center justify-between gap-3">
+        {step > 1 ? (
+          <button
+            type="button"
+            onClick={() => go((step - 1) as BookingStep)}
+            className="min-h-11 rounded-full px-3 text-sm font-semibold text-rose-dark hover:bg-blush"
+          >
+            <span aria-hidden="true" className="inline-block rtl:rotate-180">
+              ←
+            </span>{" "}
+            {t("back")}
+          </button>
+        ) : (
+          <span />
+        )}
+        <p className="text-sm text-ink-soft">
+          {t("stepOf", { step, total: STEPS })}
+        </p>
+      </div>
+      <div
+        className="mt-3 grid grid-cols-4 gap-2"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={STEPS}
+        aria-valuenow={step}
+        aria-label={t("stepOf", { step, total: STEPS })}
+      >
+        {[1, 2, 3, 4].map((n) => (
+          <span
+            key={n}
+            className={cn(
+              "h-1.5 rounded-full transition-colors",
+              n <= step ? "bg-rose-dark" : "bg-sand",
+            )}
+          />
+        ))}
+      </div>
+
+      {step === 1 && (
+        <ServiceStep
+          services={services}
+          selected={chosen}
+          onToggle={(service) => dispatch({ type: "toggle", service })}
+        />
+      )}
+      {step === 2 && (
         <StaffStep
-          key={service.id}
           apiUrl={apiUrl}
-          serviceId={service.id}
+          serviceIds={serviceIds}
           selected={staff}
           onSelect={(next) => dispatch({ type: "staff", staff: next })}
         />
       )}
-      {service && staff && (
-        <TimeStep
+      {step === 3 && staff && (
+        <>
+          {state.slotTaken && (
+            <p role="alert" className="mt-6 rounded-2xl bg-blush p-4">
+              {t("errors.taken")}
+            </p>
+          )}
+          <TimeStep
+            apiUrl={apiUrl}
+            serviceIds={serviceIds}
+            staffId={staff.id}
+            date={date}
+            start={start}
+            onDate={(next) => dispatch({ type: "date", date: next })}
+            onStart={(next) => dispatch({ type: "start", start: next })}
+          />
+        </>
+      )}
+      {step === 4 && staff && start && (
+        <DetailsForm
           apiUrl={apiUrl}
-          serviceId={service.id}
-          staffId={staff.id}
-          date={date}
-          start={start}
-          onDate={(next) => dispatch({ type: "date", date: next })}
-          onStart={(next) => dispatch({ type: "start", start: next })}
+          choice={{ serviceIds, staffId: staff.id, start }}
+          summary={summary}
+          onDone={(confirmation) => dispatch({ type: "done", confirmation })}
+          onTaken={() => {
+            dispatch({ type: "taken" });
+            queryClient.invalidateQueries({ queryKey: ["slots"] });
+          }}
         />
       )}
-      {state.slotTaken && (
-        <p role="alert" className="mt-6 rounded-2xl bg-blush p-4">
-          {t("errors.taken")}
-        </p>
+
+      {step < 4 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-sand bg-white/95 backdrop-blur">
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+            <p className="min-w-0 text-sm" aria-live="polite">
+              {chosen.length === 0 ? (
+                <span className="text-ink-soft">{t("nothingYet")}</span>
+              ) : (
+                <>
+                  <span className="block font-semibold">
+                    {t("servicesCount", { count: chosen.length })} ·{" "}
+                    {formatPrice(total, locale)}
+                  </span>
+                  <span className="block truncate text-ink-soft">
+                    {tServices("minutes", { count: minutes })}
+                    {staff && step > 2 && (
+                      <>
+                        {" · "}
+                        <bdi>{staff.name}</bdi>
+                      </>
+                    )}
+                  </span>
+                </>
+              )}
+            </p>
+            <button
+              type="button"
+              disabled={!canContinue(state)}
+              onClick={() => go((step + 1) as BookingStep)}
+              className={buttonStyles(
+                "primary",
+                "shrink-0 disabled:cursor-not-allowed disabled:opacity-40",
+              )}
+            >
+              {t("continue")}
+            </button>
+          </div>
+        </div>
       )}
-      {service && staff && start && (
-        <InView>
-          <DetailsForm
-            apiUrl={apiUrl}
-            choice={{ serviceId: service.id, staffId: staff.id, start }}
-            summary={`${service.name} · ${staff.name} · ${formatDate(start, locale)} · ${formatTime(start, locale)}`}
-            onDone={(confirmation) => dispatch({ type: "done", confirmation })}
-            onTaken={() => {
-              dispatch({ type: "taken" });
-              queryClient.invalidateQueries({ queryKey: ["slots"] });
-            }}
-          />
-        </InView>
-      )}
-    </>
+    </div>
   );
 }
 

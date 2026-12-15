@@ -51,18 +51,24 @@ async function request<T>(
 }
 
 /** Active stylists who offer a service. */
-export function fetchStaff(apiUrl: string, serviceId: string, lang: string) {
-  const url = `${apiUrl}/api/v1/services/${serviceId}/staff?lang=${lang}`;
+/** Stylists who do every one of the chosen services. */
+export function fetchStaff(
+  apiUrl: string,
+  serviceIds: readonly string[],
+  lang: string,
+) {
+  const query = new URLSearchParams({ serviceIds: serviceIds.join(","), lang });
+  const url = `${apiUrl}/api/v1/staff-for?${query}`;
   return request(url, staffSchema);
 }
 
 /** Free start times for a stylist on one salon day. */
 export function fetchSlots(
   apiUrl: string,
-  params: { serviceId: string; staffId: string; date: string },
+  params: { serviceIds: readonly string[]; staffId: string; date: string },
 ) {
   const query = new URLSearchParams({
-    serviceId: params.serviceId,
+    serviceIds: params.serviceIds.join(","),
     staffId: params.staffId,
     date: params.date,
   });
@@ -70,7 +76,7 @@ export function fetchSlots(
 }
 
 export interface BookingRequest extends Customer {
-  readonly serviceId: string;
+  readonly serviceIds: readonly string[];
   readonly staffId: string;
   readonly start: string;
   readonly website: string;

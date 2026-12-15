@@ -2,6 +2,7 @@
 
 import { Field, Form, Formik } from "formik";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { ApiError, createBooking } from "@/services/booking-api";
 import { type BookingConfirmation, customerSchema } from "@/shared";
@@ -9,8 +10,12 @@ import { FormField } from "./form-field";
 
 interface DetailsFormProps {
   readonly apiUrl: string;
-  readonly choice: { serviceId: string; staffId: string; start: string };
-  readonly summary: string;
+  readonly choice: {
+    serviceIds: readonly string[];
+    staffId: string;
+    start: string;
+  };
+  readonly summary: ReactNode;
   readonly onDone: (confirmation: BookingConfirmation) => void;
   readonly onTaken: () => void;
 }
@@ -62,11 +67,11 @@ export function DetailsForm(props: DetailsFormProps) {
       }}
     >
       {({ isSubmitting, status }) => (
-        <Form noValidate className="animate-rise mt-10">
+        <Form noValidate className="animate-rise mt-8">
           <h2 className="text-lg font-semibold">{t("yourDetails")}</h2>
-          <p className="mt-2 rounded-2xl bg-sand p-4 text-sm">
+          <div className="mt-2 rounded-2xl bg-sand p-4 text-sm">
             {props.summary}
-          </p>
+          </div>
           <div className="mt-4 grid gap-4">
             <FormField name="name" label={t("name")} autoComplete="name" />
             <FormField

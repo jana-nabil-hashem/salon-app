@@ -5,7 +5,8 @@ import { useState } from "react";
 import { PriceTag } from "@/components/ui/price-tag";
 import { cn } from "@/lib/utils";
 import type { Service } from "@/shared";
-import { Choice, Step } from "./parts";
+import { MAX_SERVICES } from "./booking-state";
+import { Step } from "./parts";
 
 // Tab keys that are not category names.
 const ALL = "\u0000all";
@@ -15,17 +16,16 @@ const OTHER = "\u0000other";
 
 interface ServiceStepProps {
   readonly services: readonly Service[];
-  readonly selected: Service | null;
-  readonly onSelect: (service: Service) => void;
+  readonly selected: readonly Service[];
+  readonly onToggle: (service: Service) => void;
 }
 
-/** Once a service is chosen the list folds into one line, so the next step is in view. */
+/** Each service has a + button; several can be added to one booking. */
 export function ServiceStep(props: ServiceStepProps) {
   const t = useTranslations();
-  const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState("");
-  const { selected } = props;
+  const chosen = new Set(props.selected.map((s) => s.id));
 
   const categories = [
     ...new Set(props.services.map((s) => s.category ?? OTHER)),
@@ -47,35 +47,6 @@ export function ServiceStep(props: ServiceStepProps) {
             ? t("booking.other")
             : key;
 
-  if (selected && !editing) {
-    return (
-      <Step title={t("booking.chooseService")}>
-        <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-rose-dark bg-blush p-4">
-          <span className="min-w-0">
-            <span className="block font-semibold">
-              <bdi>{selected.name}</bdi>
-            </span>
-            <span className="block text-sm text-ink-soft">
-              {t("services.minutes", { count: selected.durationMinutes })}
-              {" · "}
-              <PriceTag
-                price={selected.price}
-                originalPrice={selected.originalPrice}
-              />
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-rose-dark underline-offset-4 hover:underline"
-          >
-            {t("booking.change")}
-          </button>
-        </div>
-      </Step>
-    );
-  }
-
   const visible = props.services.filter((service) => {
     const term = search.trim().toLowerCase();
     if (term && !service.name.toLowerCase().includes(term)) return false;
@@ -95,39 +66,62 @@ export function ServiceStep(props: ServiceStepProps) {
           .filter((group) => group.items.length > 0)
       : [{ name: "", items: visible }];
 
-  const choice = (service: Service) => (
-    <Choice
-      key={service.id}
-      selected={selected?.id === service.id}
-      onSelect={() => {
-        setEditing(false);
-        props.onSelect(service);
-      }}
-      className="flex items-center justify-between gap-3 p-4 text-start"
-    >
-      <span className="min-w-0">
-        <span className="block font-semibold">
-          <bdi>{service.name}</bdi>
-          {service.featured && (
-            <span className="ms-2 text-xs font-semibold text-rose-dark">
-              ★ {t("services.featured")}
-            </span>
+  const row = (service: Service) => {
+    const added = chosen.has(service.id);
+    const full = !added && props.selected.length >= MAX_SERVICES;
+    return (
+      <div
+        key={service.id}
+        className={cn(
+          "flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition duration-200 ease-out",
+          added ? "border-rose-dark bg-blush" : "border-transparent bg-sand",
+        )}
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold">
+            <bdi>{service.name}</bdi>
+            {service.featured && (
+              <span className="ms-2 text-xs font-semibold text-rose-dark">
+                ★ {t("services.featured")}
+              </span>
+            )}
+          </span>
+          <span className="block text-sm text-ink-soft">
+            {t("services.minutes", { count: service.durationMinutes })}
+          </span>
+          <PriceTag
+            price={service.price}
+            originalPrice={service.originalPrice}
+            className="font-display mt-1 text-lg text-rose-dark"
+          />
+        </span>
+        <button
+          type="button"
+          aria-pressed={added}
+          disabled={full}
+          onClick={() => props.onToggle(service)}
+          aria-label={`${added ? t("booking.remove") : t("booking.add")}: ${service.name}`}
+          className={cn(
+            "flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
+            added
+              ? "bg-rose-dark text-white"
+              : "border-2 border-rose-dark bg-white text-rose-dark hover:bg-blush",
           )}
-        </span>
-        <span className="block text-sm text-ink-soft">
-          {t("services.minutes", { count: service.durationMinutes })}
-        </span>
-      </span>
-      <PriceTag
-        price={service.price}
-        originalPrice={service.originalPrice}
-        className="font-display shrink-0 justify-end text-xl text-rose-dark"
-      />
-    </Choice>
-  );
+        >
+          <span aria-hidden="true" className="text-lg leading-none">
+            {added ? "✓" : "+"}
+          </span>
+          {added ? t("booking.added") : t("booking.add")}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <Step title={t("booking.chooseService")}>
+      <p className="-mt-2 mb-4 text-sm text-ink-soft">
+        {t("booking.addHint", { max: MAX_SERVICES })}
+      </p>
       {tabs.length > 2 && (
         <div
           role="tablist"
@@ -180,7 +174,7 @@ export function ServiceStep(props: ServiceStepProps) {
               </h3>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              {group.items.map(choice)}
+              {group.items.map(row)}
             </div>
           </section>
         ))}

@@ -14,7 +14,7 @@ import { Choice, LoadError, Loading, Step } from "./parts";
 
 interface TimeStepProps {
   readonly apiUrl: string;
-  readonly serviceId: string;
+  readonly serviceIds: readonly string[];
   readonly staffId: string;
   readonly date: string | null;
   readonly start: string | null;
@@ -36,19 +36,19 @@ function dayLabel(day: string, locale: Locale): string {
 export function TimeStep(props: TimeStepProps) {
   const t = useTranslations("booking");
   const locale = useLocale() as Locale; // the layout allows only known locales
-  const { serviceId, staffId, date } = props;
+  const { serviceIds, staffId, date } = props;
   const slots = useQuery({
-    queryKey: ["slots", serviceId, staffId, date],
+    queryKey: ["slots", serviceIds.join(","), staffId, date],
     queryFn: () =>
       props.loadSlots
         ? props.loadSlots(date ?? "")
-        : fetchSlots(props.apiUrl, { serviceId, staffId, date: date ?? "" }),
+        : fetchSlots(props.apiUrl, { serviceIds, staffId, date: date ?? "" }),
     enabled: date !== null,
     staleTime: 0,
   });
 
   return (
-    <Step title={props.title ?? t("chooseTime")} scrollOnShow>
+    <Step title={props.title ?? t("chooseTime")}>
       <div className="flex flex-wrap gap-2">
         {upcomingSalonDays(BOOKING_WINDOW_DAYS).map((day) => (
           <Choice
