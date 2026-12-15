@@ -11,6 +11,37 @@ import { CmsImage } from "./cms-image";
 const featuredFirst = <T extends { featured: boolean }>(items: readonly T[]) =>
   [...items].sort((a, b) => Number(b.featured) - Number(a.featured));
 
+const HOME_LIMIT = 6;
+
+/** Soft backgrounds in the site colors; one is picked per category. */
+const ART = [
+  "from-blush via-cream to-sand",
+  "from-sand via-cream to-blush",
+  "from-cream via-blush to-rose/40",
+] as const;
+
+/** A drawn picture for a category that has no photo yet, same size as one. */
+function CategoryArt({ name }: { readonly name: string }) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "flex h-full w-full flex-col items-center justify-center bg-linear-to-br transition-transform duration-400 ease-out group-hover:scale-105",
+        ART[hash % ART.length],
+      )}
+    >
+      <span className="font-display text-6xl text-rose-dark/80">
+        {name.charAt(0)}
+      </span>
+      <span className="mt-2 text-xs font-semibold tracking-[0.2em] text-rose-deep/70 uppercase">
+        {name}
+      </span>
+    </div>
+  );
+}
+
 interface ListProps<T> {
   readonly section: Section;
   readonly items: readonly T[];
@@ -18,11 +49,32 @@ interface ListProps<T> {
 
 export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
   const t = useTranslations();
+  // A card without its own picture borrows one from its category.
+  const categoryPicture = new Map<string, string>();
+  for (const service of items) {
+    if (
+      service.image &&
+      service.category &&
+      !categoryPicture.has(service.category)
+    )
+      categoryPicture.set(service.category, service.image);
+  }
+  const pictureOf = (service: ServiceCard) =>
+    service.image ||
+    (service.category ? categoryPicture.get(service.category) : undefined);
+  // The home page shows a few; the booking page lists them all by category.
+  const shown = featuredFirst(items)
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.featured || b.image)) -
+        Number(Boolean(a.featured || a.image)),
+    )
+    .slice(0, HOME_LIMIT);
 
   return (
     <Block section={section} id="services">
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {featuredFirst(items).map((service) => (
+        {shown.map((service) => (
           <li
             key={service.id}
             className={cn(
@@ -35,16 +87,18 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
                 ★ {t("services.featured")}
               </span>
             )}
-            {service.image && (
-              <div className="relative aspect-3/2 overflow-hidden">
+            <div className="relative aspect-3/2 overflow-hidden">
+              {pictureOf(service) ? (
                 <CmsImage
-                  file={service.image}
+                  file={pictureOf(service) ?? ""}
                   alt=""
                   sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
                   className="transition-transform duration-400 ease-out group-hover:scale-105"
                 />
-              </div>
-            )}
+              ) : (
+                <CategoryArt name={service.category || service.name} />
+              )}
+            </div>
             <div className="flex flex-1 flex-col p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-display text-xl">
@@ -73,6 +127,13 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
           </li>
         ))}
       </ul>
+      {items.length > shown.length && (
+        <div className="mt-8 text-center">
+          <Link href="/book" className={buttonStyles("primary", "px-8")}>
+            {t("services.seeAll", { count: items.length })}
+          </Link>
+        </div>
+      )}
     </Block>
   );
 }
