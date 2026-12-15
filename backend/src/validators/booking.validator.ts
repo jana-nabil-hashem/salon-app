@@ -20,28 +20,67 @@ export const languageSchema = z.object({
 
 export const serviceParamsSchema = z.object({ serviceId: id });
 
-export const availabilitySchema = z.object({
-  serviceId: id,
-  staffId: staffChoice,
-  date: z.iso
-    .date()
-    .refine(
-      (day) => upcomingSalonDays(BOOKING_WINDOW_DAYS).includes(day),
-      "date_out_of_range",
-    ),
-});
+/** At most this many services in one booking. */
+export const MAX_SERVICES = 5;
+const serviceList = z
+  .array(id)
+  .min(1, "invalid_choice")
+  .max(MAX_SERVICES, "invalid_choice")
+  .refine((ids) => new Set(ids).size === ids.length, "invalid_choice");
 
-export const bookingSchema = customerSchema.extend({
-  answers: answersSchema,
-  serviceId: id,
-  staffId: staffChoice,
-  start: z
+/** "a,b" in a query string, or one serviceId, as a list of ids. */
+const servicesInQuery = {
+  serviceId: id.optional(),
+  serviceIds: z
     .string()
-    .max(40)
-    .refine((value) => !Number.isNaN(Date.parse(value)), "start_invalid"),
-  // Honeypot: people never see this field, so it must stay empty.
-  website: z.string().max(0).optional(),
-});
+    .max(200)
+    .transform((value) => value.split(",").filter(Boolean))
+    .pipe(serviceList)
+    .optional(),
+};
+const toServiceIds = <T extends { serviceId?: string; serviceIds?: string[] }>(
+  value: T,
+) => {
+  const { serviceId, serviceIds, ...rest } = value;
+  return { ...rest, serviceIds: serviceIds ?? (serviceId ? [serviceId] : []) };
+};
+const hasServices = (value: { serviceIds: string[] }) =>
+  value.serviceIds.length > 0;
+
+export const staffQuerySchema = z
+  .object({ ...servicesInQuery, lang: z.enum(LOCALES).default(DEFAULT_LOCALE) })
+  .transform(toServiceIds)
+  .refine(hasServices, "invalid_choice");
+
+export const availabilitySchema = z
+  .object({
+    ...servicesInQuery,
+    staffId: staffChoice,
+    date: z.iso
+      .date()
+      .refine(
+        (day) => upcomingSalonDays(BOOKING_WINDOW_DAYS).includes(day),
+        "date_out_of_range",
+      ),
+  })
+  .transform(toServiceIds)
+  .refine(hasServices, "invalid_choice");
+
+export const bookingSchema = customerSchema
+  .extend({
+    answers: answersSchema,
+    serviceId: id.optional(),
+    serviceIds: serviceList.optional(),
+    staffId: staffChoice,
+    start: z
+      .string()
+      .max(40)
+      .refine((value) => !Number.isNaN(Date.parse(value)), "start_invalid"),
+    // Honeypot: people never see this field, so it must stay empty.
+    website: z.string().max(0).optional(),
+  })
+  .transform(toServiceIds)
+  .refine(hasServices, "invalid_choice");
 
 export type BookingInput = z.output<typeof bookingSchema>;
 

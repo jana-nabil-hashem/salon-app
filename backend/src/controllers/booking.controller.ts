@@ -6,6 +6,7 @@ import {
   bookingSchema,
   languageSchema,
   serviceParamsSchema,
+  staffQuerySchema,
   validate,
 } from "../validators/booking.validator";
 
@@ -30,5 +31,10 @@ export function bookingController(service: BookingService) {
     const input = validate(bookingSchema, req.body);
     send(res, await service.book(input), 201);
   };
-  return { staff, slots, create };
+  /** Stylists who offer every chosen service. */
+  const staffFor: RequestHandler = async (req, res) => {
+    const { serviceIds, lang } = validate(staffQuerySchema, req.query);
+    send(res, await service.staff(serviceIds, lang));
+  };
+  return { staff, staffFor, slots, create };
 }

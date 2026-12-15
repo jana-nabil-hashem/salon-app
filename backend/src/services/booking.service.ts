@@ -40,19 +40,21 @@ export const savedConfirmation = (
 
 /** Creates the booking operations: stylists, free times and saving a booking. */
 export function createBookingService(env: Env, mailer: Mailer | null) {
-  const staff = (serviceId: string, locale: Locale): Promise<ServiceStaff> =>
-    findServiceStaff(serviceId, locale);
+  const staff = (
+    serviceIds: string | readonly string[],
+    locale: Locale,
+  ): Promise<ServiceStaff> => findServiceStaff(serviceIds, locale);
 
-  /** Ids of the active stylists who offer a service. */
-  const serviceStaffIds = async (serviceId: string) =>
-    (await findServiceStaff(serviceId, "en")).map((member) => member.id);
+  /** Ids of the active stylists who offer every one of the services. */
+  const serviceStaffIds = async (serviceIds: readonly string[]) =>
+    (await findServiceStaff(serviceIds, "en")).map((member) => member.id);
 
   /** Free starts; with "any", the times when at least one stylist is free. */
   const freeStarts = async (query: SlotQuery): Promise<number[]> => {
     if (query.staffId !== ANY_STAFF) {
       return (await findAvailability(query)).starts;
     }
-    const ids = await serviceStaffIds(query.serviceId);
+    const ids = await serviceStaffIds(query.serviceIds);
     if (!ids.length) throw new AppError("invalid_choice", 422);
     const each = await Promise.all(
       ids.map((staffId) => findAvailability({ ...query, staffId })),
@@ -75,11 +77,11 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     const date = toSalonDay(new Date(start));
     const ids =
       input.staffId === ANY_STAFF
-        ? await serviceStaffIds(input.serviceId)
+        ? await serviceStaffIds(input.serviceIds)
         : [input.staffId];
     const found = await Promise.all(
       ids.map((staffId) =>
-        findAvailability({ serviceId: input.serviceId, staffId, date }),
+        findAvailability({ serviceIds: input.serviceIds, staffId, date }),
       ),
     );
     const free = found.filter((option) => option.starts.includes(start));
@@ -186,13 +188,21 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
 
     // With "any", if two people take the same stylist at once, try the next.
     for (const [index, found] of options.entries()) {
-      const { service } = found;
+      const { services, durationMinutes } = found;
+      const [first] = services;
+      if (!first) throw new AppError("invalid_choice", 422);
+      const names = (lang: Locale) =>
+        services.map((item) => localize(item.name, lang)).join(" + ");
+      const price = services.reduce(
+        (sum, item) => sum + servicePrice(item).price,
+        0,
+      );
       const confirmation: BookingConfirmation = {
-        serviceName: localize(service.name, locale),
+        serviceName: names(locale),
         staffName: localize(found.staff.name, locale),
         start: new Date(start).toISOString(),
-        durationMinutes: service.durationMinutes,
-        price: servicePrice(service).price,
+        durationMinutes,
+        price,
       };
       const { token, hash } = newManageToken();
       let id: string;
@@ -200,17 +210,25 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
         // The transaction has the final say if two people pick one time.
         id = await insertBooking({
           answers,
-          service: service._id,
+          service: first._id,
+          ...(services.length > 1 && {
+            items: services.map((item) => ({
+              service: item._id,
+              name: localize(item.name, "en"),
+              price: servicePrice(item).price,
+              durationMinutes: item.durationMinutes,
+            })),
+          }),
           staff: found.staff._id,
           start: new Date(start),
-          end: new Date(start + service.durationMinutes * 60_000),
+          end: new Date(start + durationMinutes * 60_000),
           customer: { name, phone, email, locale },
           manageTokenHash: hash,
           snapshot: {
-            serviceName: localize(service.name, "en"),
+            serviceName: names("en"),
             staffName: localize(found.staff.name, "en"),
-            price: servicePrice(service).price,
-            durationMinutes: service.durationMinutes,
+            price,
+            durationMinutes,
           },
         });
       } catch (error) {

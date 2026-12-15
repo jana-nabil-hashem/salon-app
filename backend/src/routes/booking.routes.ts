@@ -16,6 +16,7 @@ export function bookingRouter(service: BookingService): Router {
   });
 
   router.get("/services/:serviceId/staff", controller.staff);
+  router.get("/staff-for", controller.staffFor);
   router.get("/availability", controller.slots);
   router.post("/bookings", createLimit, controller.create);
   return router;

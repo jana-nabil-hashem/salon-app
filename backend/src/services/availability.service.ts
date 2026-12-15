@@ -6,7 +6,8 @@ import { AppError } from "../utils/app-error";
 import { freeStartTimes, salonInstant } from "../utils/slots";
 
 export interface SlotQuery {
-  readonly serviceId: string;
+  /** One or more services, done one after another. */
+  readonly serviceIds: readonly string[];
   readonly staffId: string;
   readonly date: string;
   /** A booking being moved: its own time does not count as busy. */
@@ -17,11 +18,15 @@ const MINUTE = 60_000;
 
 /** Returns the choice details and its free start times for one salon day. */
 export async function findAvailability(query: SlotQuery) {
-  const { service, staff, settings } = await findBookingContext(
-    query.serviceId,
+  const { services, staff, settings } = await findBookingContext(
+    query.serviceIds,
     query.staffId,
   );
-  if (!service || !staff) throw new AppError("invalid_choice", 422);
+  if (!services || !staff) throw new AppError("invalid_choice", 422);
+  const durationMinutes = services.reduce(
+    (sum, item) => sum + item.durationMinutes,
+    0,
+  );
   if (!settings) {
     throw new AppError("Booking is not set up yet", 503);
   }
@@ -41,7 +46,7 @@ export async function findAvailability(query: SlotQuery) {
 
   const starts = freeStartTimes({
     date: query.date,
-    durationMinutes: service.durationMinutes,
+    durationMinutes,
     intervalMinutes: settings.slotIntervalMinutes,
     salonHours: settings.openingHours,
     staffHours: staff.weeklyHours,
@@ -50,5 +55,5 @@ export async function findAvailability(query: SlotQuery) {
     earliest: Date.now() + settings.minNoticeMinutes * MINUTE,
   });
 
-  return { service, staff, starts };
+  return { services, staff, starts, durationMinutes };
 }

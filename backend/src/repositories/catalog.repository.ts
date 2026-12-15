@@ -43,12 +43,16 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
   };
 }
 
-/** Returns the visible stylists who offer a service. */
+/** Returns the visible stylists who offer every one of the services. */
 export async function findServiceStaff(
-  serviceId: string,
+  serviceIds: string | readonly string[],
   locale: Locale,
 ): Promise<StaffMember[]> {
-  const rows = await StaffMemberModel.find({ ...VISIBLE, services: serviceId })
+  const ids = typeof serviceIds === "string" ? [serviceIds] : [...serviceIds];
+  const rows = await StaffMemberModel.find({
+    ...VISIBLE,
+    services: { $all: ids },
+  })
     .sort(SORT)
     .select("name role")
     .lean();
