@@ -14,35 +14,6 @@ const featuredFirst = <T extends { featured: boolean }>(items: readonly T[]) =>
 
 const HOME_LIMIT = 6;
 
-/** Soft backgrounds in the site colors; one is picked per category. */
-const ART = [
-  "from-blush via-cream to-sand",
-  "from-sand via-cream to-blush",
-  "from-cream via-blush to-rose/40",
-] as const;
-
-/** A drawn picture for a category that has no photo yet, same size as one. */
-function CategoryArt({ name }: { readonly name: string }) {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "flex h-full w-full flex-col items-center justify-center bg-linear-to-br transition-transform duration-400 ease-out group-hover:scale-105",
-        ART[hash % ART.length],
-      )}
-    >
-      <span className="font-display text-6xl text-rose-dark/80">
-        {name.charAt(0)}
-      </span>
-      <span className="mt-2 text-xs font-semibold tracking-[0.2em] text-rose-deep/70 uppercase">
-        {name}
-      </span>
-    </div>
-  );
-}
-
 interface ListProps<T> {
   readonly section: Section;
   readonly items: readonly T[];
@@ -50,27 +21,8 @@ interface ListProps<T> {
 
 export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
   const t = useTranslations();
-  // A card without its own picture borrows one from its category.
-  const categoryPicture = new Map<string, string>();
-  for (const service of items) {
-    if (
-      service.image &&
-      service.category &&
-      !categoryPicture.has(service.category)
-    )
-      categoryPicture.set(service.category, service.image);
-  }
-  const pictureOf = (service: ServiceCard) =>
-    service.image ||
-    (service.category ? categoryPicture.get(service.category) : undefined);
   // The home page shows a few; the booking page lists them all by category.
-  const shown = featuredFirst(items)
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.featured || b.image)) -
-        Number(Boolean(a.featured || a.image)),
-    )
-    .slice(0, HOME_LIMIT);
+  const shown = featuredFirst(items).slice(0, HOME_LIMIT);
 
   return (
     <Block section={section} id="services">
@@ -79,28 +31,23 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
           <li
             key={service.id}
             className={cn(
-              "group relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg",
+              "flex flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg",
               service.featured && "ring-2 ring-rose",
             )}
           >
-            {service.featured && (
-              <span className="absolute start-4 top-4 z-10 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-rose-deep shadow-sm">
-                ★ {t("services.featured")}
-              </span>
-            )}
-            <div className="relative aspect-3/2 overflow-hidden">
-              {pictureOf(service) ? (
-                <CmsImage
-                  file={pictureOf(service) ?? ""}
-                  alt=""
-                  sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
-                  className="transition-transform duration-400 ease-out group-hover:scale-105"
-                />
-              ) : (
-                <CategoryArt name={service.category || service.name} />
+            <div className="flex min-h-6 items-center justify-between gap-2">
+              {service.category && (
+                <span className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+                  <bdi>{service.category}</bdi>
+                </span>
+              )}
+              {service.featured && (
+                <span className="ms-auto rounded-full bg-blush px-3 py-1 text-xs font-semibold text-rose-deep">
+                  ★ {t("services.featured")}
+                </span>
               )}
             </div>
-            <div className="flex flex-1 flex-col p-5">
+            <div className="flex flex-1 flex-col pt-3">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-display text-xl">
                   <bdi>{service.name}</bdi>
