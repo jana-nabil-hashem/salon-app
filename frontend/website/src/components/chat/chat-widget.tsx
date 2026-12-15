@@ -4,16 +4,41 @@ import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { formatPrice, formatTime, type Locale } from "@/shared";
+
+interface ChatCard {
+  readonly id: string;
+  readonly name: string;
+  readonly price: number;
+  readonly originalPrice: number | null;
+  readonly minutes: number;
+}
+
+interface ChatSlots {
+  readonly serviceId: string;
+  readonly serviceName: string;
+  readonly starts: readonly string[];
+}
+
+/** What the bot can show under a reply, besides the text. */
+interface Extras {
+  readonly cards?: readonly ChatCard[];
+  readonly slots?: ChatSlots;
+  readonly whatsapp?: string;
+}
 
 interface Turn {
   readonly role: "user" | "assistant";
   readonly content: string;
+  readonly extras?: Extras;
 }
 
 /** Keeps requests small: the server accepts at most 20 messages. */
 const MAX_HISTORY = 19;
 /** Shortcut questions; the bot recognizes each label in both languages. */
 const QUICK = [
+  "free",
+  "offers",
   "services",
   "hours",
   "location",
@@ -79,7 +104,15 @@ export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
       if (res.status === 429) throw new Error(t("busy"));
       if (!res.ok) throw new Error(t("error"));
       const body = await res.json();
-      setTurns([...next, { role: "assistant", content: body.data.reply }]);
+      const { reply, cards, slots, whatsapp } = body.data;
+      setTurns([
+        ...next,
+        {
+          role: "assistant",
+          content: reply,
+          extras: { cards, slots, whatsapp },
+        },
+      ]);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t("error"));
     } finally {
@@ -120,9 +153,10 @@ export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
             {turns.map((turn, index) => (
               // Turns are only ever appended, so the index is stable.
               // biome-ignore lint/suspicious/noArrayIndexKey: append-only list
-              <Bubble key={index} from={turn.role}>
-                {turn.content}
-              </Bubble>
+              <div key={index} className="space-y-2">
+                <Bubble from={turn.role}>{turn.content}</Bubble>
+                {turn.extras && <ExtrasView extras={turn.extras} />}
+              </div>
             ))}
             {busy && <Bubble from="assistant">{t("typing")}</Bubble>}
             {error && (
@@ -198,6 +232,80 @@ function Bubble({
     >
       {from === "assistant" ? withLinks(children) : children}
     </p>
+  );
+}
+
+/** Service cards, free-time buttons and a WhatsApp button under a reply. */
+function ExtrasView({ extras }: { readonly extras: Extras }) {
+  const t = useTranslations("chat");
+  const tServices = useTranslations("services");
+  const locale = useLocale() as Locale; // the layout allows only known locales
+  const { cards, slots, whatsapp } = extras;
+
+  return (
+    <div className="me-auto max-w-[85%] space-y-2">
+      {slots && (
+        <ul className="flex flex-wrap gap-2" aria-label={slots.serviceName}>
+          {slots.starts.map((start) => (
+            <li key={start}>
+              <Link
+                href={`/book?service=${slots.serviceId}&start=${encodeURIComponent(start)}`}
+                aria-label={`${t("bookAt")} ${formatTime(start, locale)}`}
+                className="block rounded-full border-2 border-rose-dark bg-white px-3 py-1.5 text-xs font-semibold text-rose-dark transition hover:bg-rose-dark hover:text-white"
+              >
+                <bdi dir="ltr">{formatTime(start, locale)}</bdi>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {cards && cards.length > 0 && (
+        <ul className="space-y-2">
+          {cards.map((card) => (
+            <li
+              key={card.id}
+              className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-sm"
+            >
+              <span className="min-w-0">
+                <span className="block font-semibold">
+                  <bdi>{card.name}</bdi>
+                </span>
+                <span className="block text-xs text-ink-soft">
+                  <bdi className="font-semibold text-rose-dark">
+                    {formatPrice(card.price, locale)}
+                  </bdi>
+                  {card.originalPrice != null && (
+                    <s className="ms-1">
+                      <bdi>{formatPrice(card.originalPrice, locale)}</bdi>
+                    </s>
+                  )}
+                  {" · "}
+                  {tServices("minutes", { count: card.minutes })}
+                </span>
+              </span>
+              <Link
+                href={`/book?service=${card.id}`}
+                aria-label={`${t("book")}: ${card.name}`}
+                className="shrink-0 rounded-full bg-rose-dark px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-deep"
+              >
+                {t("book")}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {whatsapp && (
+        <a
+          href={whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-full bg-[#1f8f4e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#17703c]"
+        >
+          <span aria-hidden="true">✆</span>
+          {t("whatsapp")}
+        </a>
+      )}
+    </div>
   );
 }
 

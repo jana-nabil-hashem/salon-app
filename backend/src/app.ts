@@ -18,6 +18,7 @@ import { healthRouter } from "./routes/health.routes";
 import { manageRouter } from "./routes/manage.routes";
 import { createBookingService } from "./services/booking.service";
 import { createManageService } from "./services/manage.service";
+import { ANY_STAFF } from "./validators/booking.validator";
 
 /** Builds the Express app without opening a port, so tests can use it directly. */
 export function createApp(
@@ -77,7 +78,16 @@ export function createApp(
   const claude = env.ANTHROPIC_API_KEY
     ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
     : null;
-  app.use("/api/v1/chat", chatRouter(createChatService(claude)));
+  const chat = createChatService(claude, async (serviceId, date) =>
+    (
+      await bookings.slots({
+        serviceIds: [serviceId],
+        staffId: ANY_STAFF,
+        date,
+      })
+    ).map((slot) => slot.start),
+  );
+  app.use("/api/v1/chat", chatRouter(chat));
   app.use("/api/v1", publicContentRouter(env, mailer));
   app.use(
     "/api/v1/bookings/manage",

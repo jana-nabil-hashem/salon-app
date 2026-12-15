@@ -35,6 +35,8 @@ export interface SalonData {
     name: string;
     category: string;
     price: number;
+    /** The usual price while the service is on offer. */
+    originalPrice?: number | null;
     minutes: number;
   }[];
   team: { name: string; role: string }[];
@@ -83,7 +85,7 @@ export async function loadSalon(locale: Locale): Promise<SalonData> {
       ),
       name: localize(s.name, locale),
       category: localize(s.category, locale),
-      price: servicePrice(s).price,
+      ...servicePrice(s),
       minutes: s.durationMinutes,
     })),
     team: team.map((m) => ({
@@ -110,7 +112,7 @@ export function salonFactsText(data: SalonData): string {
   lines.push("", "Services (name | category | price USD | minutes):");
   for (const s of data.services)
     lines.push(
-      `- ${s.name} | ${s.category || "-"} | ${s.price} | ${s.minutes}`,
+      `- ${s.name} | ${s.category || "-"} | ${s.price}${s.originalPrice ? ` (on offer, usually ${s.originalPrice})` : ""} | ${s.minutes}`,
     );
   lines.push("", "Team:");
   for (const m of data.team)
