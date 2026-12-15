@@ -173,7 +173,8 @@
   "reviews": {
     "average": "{rating} out of 5",
     "count": "{count, plural, one {# review} other {# reviews}}",
-    "rated": "Rated {rating} out of 5"
+    "rated": "Rated {rating} out of 5",
+    "withStylist": "with {name}"
   },
   "openStatus": {
     "openUntil": "Open · until {time}",

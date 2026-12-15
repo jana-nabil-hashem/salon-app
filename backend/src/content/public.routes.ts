@@ -13,6 +13,7 @@ import { ContactMessageModel, FORM_KEYS } from "../models/form.model";
 import { ServiceModel, servicePrice } from "../models/service.model";
 import { SettingsModel } from "../models/settings.model";
 import { StaffMemberModel } from "../models/staff-member.model";
+import { staffRatings } from "../repositories/rating.repository";
 import { sendContactNotice } from "../services/notification.service";
 import type { Locale } from "../shared/constants";
 import { customerSchema } from "../shared/schemas";
@@ -133,12 +134,19 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
   );
   router.get(
     "/team",
-    read(() =>
-      StaffMemberModel.find(ACTIVE)
-        .sort(SORT)
-        .select("name role bio image services")
-        .lean(),
-    ),
+    read(async () => {
+      const [team, ratings] = await Promise.all([
+        StaffMemberModel.find(ACTIVE)
+          .sort(SORT)
+          .select("name role bio image services")
+          .lean(),
+        staffRatings(),
+      ]);
+      return team.map((member) => ({
+        ...member,
+        rating: ratings.get(String(member._id)) ?? null,
+      }));
+    }),
   );
   router.get(
     "/gallery",
@@ -150,7 +158,7 @@ export function publicContentRouter(env: Env, mailer: Mailer | null): Router {
       TestimonialModel.find(PUBLISHED)
         .sort(SORT)
         // Which booking a review came from stays private.
-        .select(`${content} -booking -staffName`)
+        .select("-isDeleted -isPublished -__v -updatedAt -booking -staff")
         .lean(),
     ),
   );

@@ -166,6 +166,7 @@ export function createManageService(bookings: BookingService) {
         rating: input.rating,
         serviceName: saved.snapshot.serviceName,
         staffName: saved.snapshot.staffName,
+        staff: saved.staff,
         isPublished: false,
       });
     } catch (error) {

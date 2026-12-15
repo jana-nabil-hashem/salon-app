@@ -1,8 +1,9 @@
 import { localize } from "../models/common";
 import { ServiceModel, servicePrice } from "../models/service.model";
 import { StaffMemberModel } from "../models/staff-member.model";
-import type { Catalog, StaffMember } from "../shared/catalog";
+import type { Catalog, StaffMember, StaffRating } from "../shared/catalog";
 import type { Locale } from "../shared/constants";
+import { staffRatings } from "./rating.repository";
 
 const VISIBLE = { isActive: true, isDeleted: false } as const;
 const SORT = { order: 1, _id: 1 } as const;
@@ -12,22 +13,29 @@ type StaffRow = Pick<
   "_id" | "name" | "role"
 >;
 
-function toStaff(row: StaffRow, locale: Locale): StaffMember {
+function toStaff(
+  row: StaffRow,
+  locale: Locale,
+  ratings: ReadonlyMap<string, StaffRating>,
+): StaffMember {
+  const id = String(row._id);
   return {
-    id: String(row._id),
+    id,
     name: localize(row.name, locale),
     role: localize(row.role, locale) || null,
+    rating: ratings.get(id) ?? null,
   };
 }
 
 /** Reads visible services and team in one language. */
 export async function readCatalog(locale: Locale): Promise<Catalog> {
-  const [services, team] = await Promise.all([
+  const [services, team, ratings] = await Promise.all([
     ServiceModel.find(VISIBLE)
       .sort(SORT)
       .select("name category durationMinutes price salePrice featured")
       .lean(),
     StaffMemberModel.find(VISIBLE).sort(SORT).select("name role").lean(),
+    staffRatings(),
   ]);
 
   return {
@@ -39,7 +47,7 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
       featured: service.featured ?? false,
       category: localize(service.category, locale) || null,
     })),
-    team: team.map((member) => toStaff(member, locale)),
+    team: team.map((member) => toStaff(member, locale, ratings)),
   };
 }
 
@@ -49,12 +57,12 @@ export async function findServiceStaff(
   locale: Locale,
 ): Promise<StaffMember[]> {
   const ids = typeof serviceIds === "string" ? [serviceIds] : [...serviceIds];
-  const rows = await StaffMemberModel.find({
-    ...VISIBLE,
-    services: { $all: ids },
-  })
-    .sort(SORT)
-    .select("name role")
-    .lean();
-  return rows.map((row) => toStaff(row, locale));
+  const [rows, ratings] = await Promise.all([
+    StaffMemberModel.find({ ...VISIBLE, services: { $all: ids } })
+      .sort(SORT)
+      .select("name role")
+      .lean(),
+    staffRatings(),
+  ]);
+  return rows.map((row) => toStaff(row, locale, ratings));
 }

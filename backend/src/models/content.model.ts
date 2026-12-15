@@ -76,6 +76,7 @@ export const TestimonialModel = model(
       booking: { type: Schema.Types.ObjectId, ref: "Booking" },
       serviceName: String,
       staffName: String,
+      staff: { type: Schema.Types.ObjectId, ref: "StaffMember" },
       ...published,
     },
     { timestamps: true },

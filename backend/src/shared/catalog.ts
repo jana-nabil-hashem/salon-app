@@ -11,10 +11,17 @@ export interface Service {
   readonly category: string | null;
 }
 
+/** A stylist's average stars from published reviews. */
+export interface StaffRating {
+  readonly average: number;
+  readonly count: number;
+}
+
 export interface StaffMember {
   readonly id: string;
   readonly name: string;
   readonly role: string | null;
+  readonly rating: StaffRating | null;
 }
 
 export interface Catalog {
