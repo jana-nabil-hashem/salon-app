@@ -9,18 +9,33 @@ import { type Interval, segmentsFor } from "../utils/slots";
 
 const VISIBLE = { isActive: true, isDeleted: false } as const;
 
-/** Loads a bookable service, stylist and the salon rules, or nulls. */
-export async function findBookingContext(serviceId: string, staffId: string) {
-  const [service, staff, settings] = await Promise.all([
-    ServiceModel.findOne({ ...VISIBLE, _id: serviceId }).lean(),
+/**
+ * Loads bookable services (in the order asked), a stylist who offers all
+ * of them and the salon rules. Services or stylist are null if not found.
+ */
+export async function findBookingContext(
+  serviceIds: readonly string[],
+  staffId: string,
+) {
+  const [rows, staff, settings] = await Promise.all([
+    ServiceModel.find({ ...VISIBLE, _id: { $in: serviceIds } }).lean(),
     StaffMemberModel.findOne({
       ...VISIBLE,
       _id: staffId,
-      services: serviceId,
+      services: { $all: serviceIds },
     }).lean(),
     SettingsModel.findOne({ key: "salon" }).lean(),
   ]);
-  return { service, staff, settings };
+  const services =
+    rows.length === serviceIds.length
+      ? serviceIds.map((id) => rows.find((row) => String(row._id) === id))
+      : [];
+  const complete = services.every((row) => row !== undefined);
+  return {
+    services: complete && services.length ? (services as typeof rows) : null,
+    staff,
+    settings,
+  };
 }
 
 /** Returns a stylist's booked intervals that touch the given range. */

@@ -157,7 +157,7 @@ function ChangeActions({
         <>
           <TimeStep
             apiUrl={apiUrl}
-            serviceId="manage"
+            serviceIds={["manage"]}
             staffId={token}
             date={date}
             start={start}

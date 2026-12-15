@@ -25,6 +25,12 @@ async function findByToken(token: string) {
 
 type Saved = Awaited<ReturnType<typeof findByToken>>;
 
+/** The booked services, in order (several when booked together). */
+const serviceIdsOf = (saved: Saved) =>
+  saved.items?.length
+    ? saved.items.map((item) => String(item.service))
+    : [String(saved.service)];
+
 const changeUntil = (saved: Saved) =>
   new Date(saved.start.getTime() - CHANGE_NOTICE_HOURS * HOUR);
 
@@ -47,8 +53,11 @@ export function createManageService(bookings: BookingService) {
   /** The booking as the customer sees it, in her language. */
   const view = async (token: string, lang: Locale) => {
     const saved = await findByToken(token);
-    const [service, staff, review] = await Promise.all([
-      ServiceModel.findById(saved.service).select("name").lean(),
+    const ids = serviceIdsOf(saved);
+    const [services, staff, review] = await Promise.all([
+      ServiceModel.find({ _id: { $in: ids } })
+        .select("name")
+        .lean(),
       StaffMemberModel.findById(saved.staff).select("name").lean(),
       TestimonialModel.findOne({ booking: saved._id })
         .select("rating quote")
@@ -58,7 +67,17 @@ export function createManageService(bookings: BookingService) {
       status: saved.status,
       serviceId: String(saved.service),
       staffId: String(saved.staff),
-      serviceName: localize(service?.name, lang) || saved.snapshot.serviceName,
+      serviceName:
+        services.length === ids.length
+          ? ids
+              .map((id) =>
+                localize(
+                  services.find((s) => String(s._id) === id)?.name,
+                  lang,
+                ),
+              )
+              .join(" + ")
+          : saved.snapshot.serviceName,
       staffName: localize(staff?.name, lang) || saved.snapshot.staffName,
       start: saved.start.toISOString(),
       end: saved.end.toISOString(),
@@ -83,7 +102,7 @@ export function createManageService(bookings: BookingService) {
     const saved = await findByToken(token);
     assertChangeable(saved);
     const { starts } = await findAvailability({
-      serviceId: String(saved.service),
+      serviceIds: serviceIdsOf(saved),
       staffId: String(saved.staff),
       date,
       ignoreBooking: String(saved._id),
@@ -111,7 +130,7 @@ export function createManageService(bookings: BookingService) {
     assertChangeable(saved);
     const start = Date.parse(startIso);
     const { starts } = await findAvailability({
-      serviceId: String(saved.service),
+      serviceIds: serviceIdsOf(saved),
       staffId: String(saved.staff),
       date: toSalonDay(new Date(start)),
       ignoreBooking: String(saved._id),

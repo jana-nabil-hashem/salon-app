@@ -24,6 +24,13 @@ export interface BookingDocument {
   /** Set once the review request email went out. */
   reviewRequestedAt?: Date;
   customer: { name: string; phone: string; email: string; locale: Locale };
+  /** Every service, when several were booked together, one after another. */
+  items?: {
+    service: Types.ObjectId;
+    name: string;
+    price: number;
+    durationMinutes: number;
+  }[];
   /** Copied at booking time so later edits do not change history. */
   snapshot: {
     serviceName: string;
@@ -43,6 +50,22 @@ const bookingSchema = new Schema<BookingDocument>(
     end: { type: Date, required: true },
     status: { type: String, enum: BOOKING_STATUSES, default: "confirmed" },
     answers: [answerSchema],
+    items: {
+      type: [
+        {
+          _id: false,
+          service: {
+            type: Schema.Types.ObjectId,
+            ref: "Service",
+            required: true,
+          },
+          name: { type: String, required: true },
+          price: { type: Number, required: true },
+          durationMinutes: { type: Number, required: true },
+        },
+      ],
+      default: undefined,
+    },
     emailStatus: {
       type: String,
       enum: ["pending", "sent", "failed", "off"],

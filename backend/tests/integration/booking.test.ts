@@ -383,3 +383,52 @@ describe("offers", () => {
     });
   });
 });
+
+describe("several services in one booking", () => {
+  it("should book them back to back with one stylist who does both", async () => {
+    const nails = await ServiceModel.findOne({ "name.en": "Nails" }).orFail();
+    const both = [ids.serviceId, String(nails._id)];
+    await StaffMemberModel.updateOne(
+      { _id: ids.staffId },
+      { $push: { services: nails._id } },
+    );
+    const { app, book } = setup();
+
+    const team = await request(app)
+      .get("/api/v1/staff-for")
+      .query({ serviceIds: both.join(",") });
+    expect(team.body.data).toEqual([
+      { id: ids.staffId, name: "Sam", role: "Hair" },
+    ]);
+    const free = await request(app)
+      .get("/api/v1/availability")
+      .query({ serviceIds: both.join(","), staffId: ids.staffId, date });
+    expect(free.status).toBe(200);
+
+    const res = await book({
+      serviceId: undefined,
+      serviceIds: both,
+      locale: "en",
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({
+      serviceName: "Cut + Nails",
+      durationMinutes: 75,
+      price: 25,
+    });
+    const saved = await BookingModel.findOne().lean();
+    expect(saved?.end.toISOString()).toBe(at(11, 15));
+    expect(saved?.items?.map((item) => item.name)).toEqual(["Cut", "Nails"]);
+    // Lea does not do haircuts, so she cannot take both.
+    const lea = await StaffMemberModel.findOne({ "name.en": "Lea" }).orFail();
+    const refused = await book({
+      serviceId: undefined,
+      serviceIds: both,
+      staffId: String(lea._id),
+      start: at(14),
+      email: "other@example.com",
+    });
+    expect(refused.status).toBe(422);
+  });
+});

@@ -11,7 +11,7 @@ export const ANY_STAFF = "any";
 
 interface StaffStepProps {
   readonly apiUrl: string;
-  readonly serviceId: string;
+  readonly serviceIds: readonly string[];
   readonly selected: StaffMember | null;
   readonly onSelect: (staff: StaffMember) => void;
 }
@@ -20,12 +20,12 @@ export function StaffStep(props: StaffStepProps) {
   const t = useTranslations("booking");
   const locale = useLocale();
   const query = useQuery({
-    queryKey: ["staff", props.serviceId, locale],
-    queryFn: () => fetchStaff(props.apiUrl, props.serviceId, locale),
+    queryKey: ["staff", props.serviceIds.join(","), locale],
+    queryFn: () => fetchStaff(props.apiUrl, props.serviceIds, locale),
   });
 
   return (
-    <Step title={t("chooseStaff")} scrollOnShow>
+    <Step title={t("chooseStaff")}>
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
