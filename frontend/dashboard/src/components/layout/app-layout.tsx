@@ -101,6 +101,12 @@ export function AppLayout() {
           )}
         </header>
 
+        {session?.admin.role.isDemo && (
+          <p className="border-b border-sand bg-blush px-4 py-2 text-center text-sm md:px-8">
+            <strong>Demo:</strong> look around freely. Changes are not saved,
+            and customers' details are hidden.
+          </p>
+        )}
         <main
           id="main-content"
           className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8"

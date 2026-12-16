@@ -5,7 +5,7 @@ import { z } from "zod";
 import { useBrand, useTabTitle } from "@/features/salon/use-brand";
 import { AuthError } from "@/services/auth-api";
 import { LoginField } from "./login-field";
-import { useLogin, useSession } from "./use-session";
+import { useDemo, useLogin, useSession } from "./use-session";
 
 const schema = z.object({
   email: z.email("Enter a valid email address"),
@@ -35,6 +35,7 @@ function errorText(error: unknown): string {
 export function LoginPage() {
   const session = useSession();
   const signIn = useLogin();
+  const demo = useDemo();
   const [showPassword, setShowPassword] = useState(false);
   const from = useLocation().state?.from;
 
@@ -107,6 +108,29 @@ export function LoginPage() {
               </Form>
             )}
           </Formik>
+          {demo.available && (
+            <div className="mt-6 border-t border-sand pt-6 text-center">
+              <p className="text-sm text-ink-soft">
+                Just looking? Explore the dashboard without an account.
+              </p>
+              {demo.start.isError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-2xl bg-blush p-3 text-sm"
+                >
+                  {errorText(demo.start.error)}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={demo.start.isPending}
+                onClick={() => demo.start.mutate()}
+                className="mt-3 min-h-12 w-full rounded-full border-2 border-rose-dark font-semibold text-rose-dark transition hover:bg-blush disabled:cursor-wait disabled:opacity-60"
+              >
+                {demo.start.isPending ? "Opening the demo…" : "Try the demo"}
+              </button>
+            </div>
+          )}
         </div>
       </main>
     </div>

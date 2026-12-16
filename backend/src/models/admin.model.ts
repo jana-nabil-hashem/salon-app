@@ -26,6 +26,8 @@ export interface AdminTypeDocument {
   _id: Types.ObjectId;
   name: string;
   isSuper: boolean;
+  /** A demo role: read only, with customers' details hidden. */
+  isDemo: boolean;
   privileges: Privilege[];
   isActive: boolean;
   isDeleted: boolean;
@@ -37,6 +39,7 @@ const adminTypeSchema = new Schema<AdminTypeDocument>(
   {
     name: { type: String, required: true, unique: true, trim: true },
     isSuper: flag,
+    isDemo: flag,
     privileges: [
       {
         _id: false,

@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest";
 import { createSuperAdmin } from "../../src/admin/bootstrap";
+import { createDemoAccount } from "../../src/admin/demo";
 import { countStoredImages } from "../../src/admin/image-store";
 import { createApp } from "../../src/app";
 import { seedContent } from "../../src/db/seed-content";
@@ -274,6 +275,58 @@ describe("roles", () => {
       .send({ name: "Weaker" });
 
     expect(res.status).toBe(409);
+  });
+});
+
+describe("demo account", () => {
+  async function demo(app = makeApp()) {
+    const res = await request(app).post("/api/v1/admin/auth/demo");
+    const token: string = res.body.data?.accessToken ?? "";
+    const as = (method: "get" | "patch", url: string) =>
+      request(app)
+        [method](`/api/v1/admin${url}`)
+        .set("Authorization", `Bearer ${token}`);
+    return { res, as };
+  }
+
+  it("should not exist until it is created", async () => {
+    const app = makeApp();
+    const available = await request(app).get("/api/v1/admin/auth/demo");
+
+    expect(available.body.data.available).toBe(false);
+    expect((await demo(app)).res.status).toBe(404);
+  });
+
+  it("should see everything, change nothing and hide customers", async () => {
+    await createDemoAccount();
+    const app = makeApp();
+    await request(app)
+      .post("/api/v1/bookings")
+      .send({
+        ...ids,
+        start: new Date(salonInstant(nextWorkingDay(), 600)).toISOString(),
+        name: "Rima Customer",
+        phone: "+961 70 123 456",
+        email: "rima@example.com",
+      });
+
+    const visitor = await demo(app);
+    const bookings = await visitor.as("get", "/bookings");
+    const save = await visitor
+      .as("patch", "/settings")
+      .send({ slotIntervalMinutes: 15 });
+
+    expect(visitor.res.status).toBe(200);
+    expect(visitor.res.body.data.admin.role.isDemo).toBe(true);
+    expect(bookings.status).toBe(200);
+    expect(bookings.body.data[0].customer).toMatchObject({
+      name: "R••• C•••",
+      phone: "+961 •• ••• •56",
+      email: "r•••@•••.com",
+    });
+    expect(JSON.stringify(bookings.body)).not.toContain("Rima");
+    expect(save.status).toBe(403);
+    expect((await visitor.as("get", "/admins")).status).toBe(403);
   });
 });
 

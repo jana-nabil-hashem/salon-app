@@ -11,6 +11,8 @@ const sessionSchema = z.object({
     role: z.object({
       name: z.string(),
       isSuper: z.boolean(),
+      // A demo account: it can look around but every change is refused.
+      isDemo: z.boolean().default(false),
       privileges: z
         .array(z.object({ resource: z.string(), read: z.boolean() }))
         .default([]),
@@ -67,6 +69,21 @@ const readSession = async (response: Response): Promise<Session> =>
 
 export const login = async (email: string, password: string) =>
   readSession(await post("login", { email, password }));
+
+/** Signs in to the read-only demo account. */
+export const demoLogin = async () => readSession(await post("demo"));
+
+/** Whether this backend has a demo account to try. */
+export async function demoAvailable(): Promise<boolean> {
+  const response = await fetch(`${config.apiUrl}/api/v1/admin/auth/demo`, {
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) return false;
+  const body = z
+    .object({ data: z.object({ available: z.boolean() }) })
+    .parse(await response.json());
+  return body.data.available;
+}
 
 let renewing: Promise<Session | null> | null = null;
 
