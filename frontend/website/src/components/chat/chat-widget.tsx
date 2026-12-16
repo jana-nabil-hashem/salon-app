@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { formatPrice, formatTime, type Locale } from "@/shared";
 
@@ -50,6 +50,9 @@ const QUICK = [
 export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
   const t = useTranslations("chat");
   const locale = useLocale();
+  // The booking page has + Add buttons on the end side and a bar at the
+  // bottom, so there the chat button sits on the other side, above the bar.
+  const onBookingPage = usePathname() === "/book";
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -121,7 +124,14 @@ export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
   }
 
   return (
-    <div className="fixed bottom-20 end-4 z-40 flex flex-col items-end gap-3 sm:bottom-6 sm:end-6">
+    <div
+      className={cn(
+        "fixed z-40 flex flex-col gap-3",
+        onBookingPage
+          ? "start-4 bottom-24 items-start sm:start-6"
+          : "end-4 bottom-20 items-end sm:end-6 sm:bottom-6",
+      )}
+    >
       {open && (
         <section
           aria-label={t("title")}

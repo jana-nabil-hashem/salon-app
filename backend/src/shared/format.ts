@@ -1,4 +1,4 @@
-import { CURRENCY, type Locale, SALON_TIME_ZONE } from "./constants";
+import { type Locale, SALON_TIME_ZONE } from "./constants";
 
 // Latin digits in both languages keep prices and times consistent.
 const INTL_LOCALES: Record<Locale, string> = {
@@ -26,14 +26,18 @@ export function formatTime(value: string | Date, locale: Locale): string {
   }).format(new Date(value));
 }
 
-/** Formats a price in the salon currency, without cents for whole amounts. */
+/**
+ * Formats a price in US dollars, without cents for whole amounts: "$25" in
+ * English and "25$" in Arabic, the way prices are written in Lebanon. (Intl
+ * writes "US$ 25" in Arabic, which reads oddly.)
+ */
 export function formatPrice(amount: number, locale: Locale): string {
-  return new Intl.NumberFormat(INTL_LOCALES[locale], {
-    style: "currency",
-    currencyDisplay: "narrowSymbol",
-    currency: CURRENCY,
+  // "1,250.50" in both languages, as prices are written in Lebanon.
+  const number = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(amount);
+  return locale === "ar" ? `${number}$` : `$${number}`;
 }
 
 /** Returns the salon's calendar date (YYYY-MM-DD) for an instant. */
