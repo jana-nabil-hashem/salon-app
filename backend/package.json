@@ -12,6 +12,7 @@
     "format": "biome format --write",
     "dev:local": "tsx --env-file-if-exists=.env scripts/dev-local.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
+    "images:move": "tsx --env-file-if-exists=.env scripts/move-images-to-db.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts"
   },
   "dependencies": {

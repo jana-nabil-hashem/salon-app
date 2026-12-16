@@ -394,10 +394,7 @@ describe("any available stylist", () => {
 
 describe("offers", () => {
   it("should show and charge the offer price, and ignore a higher one", async () => {
-    await ServiceModel.updateOne(
-      { _id: ids.serviceId },
-      { salePrice: 12 },
-    );
+    await ServiceModel.updateOne({ _id: ids.serviceId }, { salePrice: 12 });
     const { app, book } = setup();
 
     const catalog = await request(app).get("/api/v1/catalog?lang=en");
