@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { DEFAULT_THEME, THEME_IDS, type ThemeId } from "../shared/themes";
 import {
   type DayHours,
   dayHoursSchema,
@@ -24,6 +25,8 @@ export interface SettingsDocument {
   };
   social?: { instagram?: string; facebook?: string; tiktok?: string };
   logo?: string;
+  /** Color preset of the website and dashboard. */
+  theme: ThemeId;
   seoDescription?: LocalizedText;
   /** Facts shown as badges on the website, such as "parking". */
   highlights: Highlight[];
@@ -58,6 +61,7 @@ const settingsSchema = new Schema<SettingsDocument>(
     },
     social: { instagram: String, facebook: String, tiktok: String },
     logo: String,
+    theme: { type: String, enum: THEME_IDS, default: DEFAULT_THEME },
     seoDescription: localizedSchema,
     highlights: [{ type: String, enum: HIGHLIGHTS }],
   },

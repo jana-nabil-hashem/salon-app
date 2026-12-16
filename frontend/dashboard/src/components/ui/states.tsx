@@ -1,13 +1,12 @@
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { DashboardPage } from "@/constants/pages";
 import { useSession } from "@/features/auth/use-session";
+import { useTabTitle } from "@/features/salon/use-brand";
 import { canOpen } from "@/services/auth-api";
 
 export function PendingPage({ page }: { readonly page: DashboardPage }) {
-  useEffect(() => {
-    document.title = `${page.title} | Salon Jana Dashboard`;
-  }, [page.title]);
+  useTabTitle(page.title);
 
   return (
     <div className="animate-rise">

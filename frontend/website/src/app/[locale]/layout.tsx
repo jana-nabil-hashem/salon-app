@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display, Tajawal } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -10,6 +10,7 @@ import { routing } from "@/i18n/routing";
 import { config } from "@/lib/config";
 import { type LocaleParams, resolveLocale } from "@/lib/locale";
 import { getSite } from "@/services/content";
+import { themeFor, themeVariables } from "@/shared";
 import "../globals.css";
 
 const latin = Inter({ subsets: ["latin"], variable: "--font-latin" });
@@ -25,7 +26,12 @@ const arabic = Tajawal({
 });
 
 export const metadata: Metadata = { metadataBase: new URL(config.siteUrl) };
-export const viewport: Viewport = { themeColor: "#fbf7f2" };
+export async function generateViewport({
+  params,
+}: LocaleParams): Promise<Viewport> {
+  const site = await getSite(await resolveLocale(params));
+  return { themeColor: themeFor(site?.theme).colors.cream };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -50,6 +56,8 @@ export default async function LocaleLayout({
       lang={locale}
       dir={locale === "ar" ? "rtl" : "ltr"}
       data-scroll-behavior="smooth"
+      // The salon's color preset replaces the default design tokens.
+      style={themeVariables(site?.theme) as CSSProperties}
       className={`${latin.variable} ${latinDisplay.variable} ${arabic.variable}`}
     >
       <body className="flex min-h-screen flex-col font-sans antialiased">
@@ -61,6 +69,7 @@ export default async function LocaleLayout({
             {t("skip")}
           </a>
           <SiteHeader
+            logo={site?.logo}
             openingHours={site?.openingHours ?? []}
             holidays={site?.holidays ?? []}
           />

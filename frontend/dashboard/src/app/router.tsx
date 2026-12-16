@@ -21,6 +21,7 @@ import { OverviewPage } from "@/features/overview/overview-page";
 import { PageEditor } from "@/features/pages/page-editor";
 import { PagesList } from "@/features/pages/pages-list";
 import { ReviewsPage } from "@/features/reviews/reviews-page";
+import { SalonProfilePage } from "@/features/salon/salon-profile-page";
 import { ServiceEditor, ServicesList } from "@/features/services/service-pages";
 import { StaffEditor, TeamList } from "@/features/team/team-pages";
 
@@ -44,6 +45,7 @@ const CONNECTED: Partial<Record<string, ReactNode>> = {
   "/services": <ServicesList />,
   "/team": <TeamList />,
   "/hours": <HoursPage />,
+  "/settings": <SalonProfilePage />,
   "/accounts": <AccountsPage />,
   "/reviews": <ReviewsPage />,
 };

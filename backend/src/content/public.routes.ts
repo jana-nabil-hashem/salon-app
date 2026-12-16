@@ -58,7 +58,7 @@ async function siteData() {
   const [settings, navigation] = await Promise.all([
     SettingsModel.findOne({ key: "salon" })
       .select(
-        "-_id salonName openingHours holidays contact social logo seoDescription highlights",
+        "-_id salonName openingHours holidays contact social logo theme seoDescription highlights",
       )
       .lean(),
     PageModel.find({ ...PUBLISHED, showInNavigation: true })

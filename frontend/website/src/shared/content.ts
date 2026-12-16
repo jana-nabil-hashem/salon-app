@@ -25,6 +25,14 @@ export const pageSchema = z.object({
 export const siteSchema = z.object({
   salonName: text,
   seoDescription: text,
+  /** Uploaded file name of the logo. */
+  logo: text,
+  /** Color preset id; see shared/themes.ts. */
+  theme: text,
+  contact: z
+    .object({ phone: text, whatsapp: text, email: text, address: text })
+    .partial()
+    .optional(),
   openingHours: z
     .array(z.object({ day: z.number(), opens: z.string(), closes: z.string() }))
     .default([]),
