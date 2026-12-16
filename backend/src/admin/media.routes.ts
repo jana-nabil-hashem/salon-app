@@ -46,7 +46,7 @@ export function mediaRouter(directory: string): Router {
     if (!req.file) throw new AppError("Choose an image", 422);
     const { altEn, altAr } = validate(altSchema, req.body);
     const alt = altEn ? { en: altEn, ...(altAr && { ar: altAr }) } : undefined;
-    const media = await saveImage(directory, req.file, alt);
+    const media = await saveImage(req.file, alt);
     await logActivity(req, res, "media", String(media._id));
     res.status(201).json({ success: true, data: media });
   });

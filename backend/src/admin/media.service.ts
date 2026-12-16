@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 import {
   GalleryModel,
@@ -11,6 +11,7 @@ import { ServiceModel } from "../models/service.model";
 import { SettingsModel } from "../models/settings.model";
 import { StaffMemberModel } from "../models/staff-member.model";
 import { AppError } from "../utils/app-error";
+import { removeStoredImage, storeImage } from "./image-store";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -45,7 +46,6 @@ interface Upload {
 
 /** Saves an image after checking its real content, not its name. */
 export async function saveImage(
-  directory: string,
   file: Upload,
   alt?: { en: string; ar?: string },
 ) {
@@ -54,8 +54,7 @@ export async function saveImage(
     throw new AppError("Only JPG, PNG and WebP images are allowed", 422);
 
   const filename = `${randomUUID()}.${type.ext}`;
-  await mkdir(directory, { recursive: true });
-  await writeFile(join(directory, filename), file.buffer, { flag: "wx" });
+  await storeImage(filename, file.buffer, type.mime);
   try {
     return await MediaModel.create({
       filename,
@@ -65,7 +64,7 @@ export async function saveImage(
       ...(alt && { alt }),
     });
   } catch (error) {
-    await unlink(join(directory, filename)).catch(() => {});
+    await removeStoredImage(filename).catch(() => {});
     throw error;
   }
 }
@@ -83,7 +82,10 @@ async function isImageUsed(filename: string): Promise<boolean> {
   return uses.some(Boolean);
 }
 
-/** Removes an image and its file, unless content still uses it. */
+/**
+ * Removes an image and its file, unless content still uses it.
+ * `directory` holds images uploaded before they moved to the database.
+ */
 export async function deleteImage(
   directory: string,
   id: string,
@@ -97,6 +99,7 @@ export async function deleteImage(
     );
   }
   await media.deleteOne();
+  await removeStoredImage(media.filename);
   await unlink(join(directory, media.filename)).catch(() => {});
 }
 

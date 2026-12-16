@@ -18,7 +18,7 @@ try {
     await readSeedFile(new URL("../seed/salon.json", import.meta.url)),
   );
   await seedContent();
-  await seedShowcase(process.env.UPLOAD_DIR || "public/uploads");
+  await seedShowcase();
   console.log(await seedAdmin(new URL("../.env", import.meta.url)));
 
   const [services, team, images, gallery] = await Promise.all([

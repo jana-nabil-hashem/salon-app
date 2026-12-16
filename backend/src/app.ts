@@ -5,6 +5,7 @@ import express, { type Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { adminRouter } from "./admin";
+import { findStoredImage } from "./admin/image-store";
 import { chatRouter } from "./chat/chat.routes";
 import { createChatService } from "./chat/chat.service";
 import type { Env } from "./config/env";
@@ -40,7 +41,27 @@ export function createApp(
     }),
   );
 
-  // Uploaded images are shown by the website and CMS on other local ports.
+  // Uploaded images are shown by the website and CMS on other domains.
+  app.get("/uploads/:filename", async (req, res, next) => {
+    const { filename } = req.params;
+    if (!/^[a-f0-9-]+\.(jpg|png|webp)$/.test(filename)) return next();
+    const image = await findStoredImage(filename);
+    // Not in the database: maybe an older upload still on disk.
+    if (!image) return next();
+    res.set({
+      "Content-Type": image.contentType,
+      "Content-Length": String(image.length),
+      // File names are never reused, so browsers may keep them for long.
+      "Cache-Control": "public, max-age=2592000, immutable",
+      ETag: image.etag,
+      "Cross-Origin-Resource-Policy": "cross-origin",
+    });
+    if (req.headers["if-none-match"] === image.etag) {
+      res.status(304).end();
+      return;
+    }
+    image.open().on("error", next).pipe(res);
+  });
   app.use(
     "/uploads",
     express.static(resolve(env.UPLOAD_DIR), {

@@ -1,6 +1,6 @@
-import { access, copyFile, mkdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { findStoredImage, storeImage } from "../admin/image-store";
 import { saveImage } from "../admin/media.service";
 import { ActivityModel } from "../models/admin.model";
 import {
@@ -24,23 +24,24 @@ const sourceOf = (name: string) =>
   fileURLToPath(new URL(`../../seed/images/${name}.jpg`, import.meta.url));
 
 /** Uploads each starter image once and returns its stored file name. */
-async function importImages(uploadDir: string) {
+async function importImages() {
   const files = new Map<SeedImage, string>();
   for (const name of Object.keys(IMAGE_ALT) as SeedImage[]) {
     const originalName = `seed-${name}.jpg`;
     const known = await MediaModel.findOne({ originalName }).lean();
     if (known) {
-      // The database may be shared while the upload folder is new: restore it.
-      const target = join(uploadDir, known.filename);
-      await access(target).catch(async () => {
-        await mkdir(uploadDir, { recursive: true });
-        await copyFile(sourceOf(name), target);
-      });
+      // Older databases kept the file on disk only: store it now.
+      if (!(await findStoredImage(known.filename))) {
+        await storeImage(
+          known.filename,
+          await readFile(sourceOf(name)),
+          "image/jpeg",
+        );
+      }
       files.set(name, known.filename);
     } else {
       const buffer = await readFile(sourceOf(name));
       const media = await saveImage(
-        uploadDir,
         { buffer, originalname: originalName },
         IMAGE_ALT[name],
       );
@@ -54,8 +55,8 @@ async function importImages(uploadDir: string) {
  * Adds photos and showcase content. It only fills what is empty, and leaves
  * pages alone once someone has edited pages in the CMS.
  */
-export async function seedShowcase(uploadDir: string): Promise<void> {
-  const file = await importImages(uploadDir);
+export async function seedShowcase(): Promise<void> {
+  const file = await importImages();
 
   for (const [legacyId, content] of Object.entries(SERVICE_CONTENT)) {
     const service = { legacyId: Number(legacyId) };

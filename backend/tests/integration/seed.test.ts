@@ -1,9 +1,10 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { countStoredImages } from "../../src/admin/image-store";
 import { createApp } from "../../src/app";
 import { seedAdmin } from "../../src/db/seed-admin";
 import { seedContent } from "../../src/db/seed-content";
@@ -38,14 +39,12 @@ const homeSections = async () =>
 
 describe("seedShowcase", () => {
   it("should add photos and content once, even when run twice", async () => {
-    const uploads = join(folder, "uploads");
-
-    await seedShowcase(uploads);
-    await seedShowcase(uploads);
+    await seedShowcase();
+    await seedShowcase();
 
     expect(await MediaModel.countDocuments()).toBe(12);
     expect(await GalleryModel.countDocuments()).toBe(8);
-    expect(await readdir(uploads)).toHaveLength(12);
+    expect(await countStoredImages()).toBe(12);
     expect((await homeSections())[0]?.image).toMatch(/\.jpg$/);
     const service = await ServiceModel.findOne({ legacyId: 1 }).lean();
     expect(service?.description?.ar).toBeTruthy();
@@ -62,7 +61,7 @@ describe("seedShowcase", () => {
       resource: "pages",
     });
 
-    await seedShowcase(join(folder, "uploads"));
+    await seedShowcase();
 
     expect(await homeSections()).toHaveLength(1);
   });

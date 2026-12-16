@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest";
 import { createSuperAdmin } from "../../src/admin/bootstrap";
+import { countStoredImages } from "../../src/admin/image-store";
 import { createApp } from "../../src/app";
 import { seedContent } from "../../src/db/seed-content";
 import type { Mail } from "../../src/emails/mailer";
@@ -291,6 +292,10 @@ describe("images", () => {
     const file = await request(owner.app).get(`/uploads/${filename}`);
     expect(file.status).toBe(200);
     expect(file.headers["cross-origin-resource-policy"]).toBe("cross-origin");
+    expect(file.headers["content-type"]).toBe("image/png");
+    expect(file.body).toEqual(PNG);
+    // Kept in the database, not on the server's disk.
+    expect(await readdir(uploads)).toHaveLength(0);
   });
 
   it.each([
@@ -306,13 +311,13 @@ describe("images", () => {
       "big.png",
     ],
   ])("should reject %s and store nothing", async (_label, content, name) => {
-    const before = (await readdir(uploads)).length;
+    const before = await countStoredImages();
     const owner = await signIn();
 
     const res = await owner.as("post", "/media").attach("image", content, name);
 
     expect(res.status).toBe(422);
-    expect(await readdir(uploads)).toHaveLength(before);
+    expect(await countStoredImages()).toBe(before);
   });
 
   it("should not delete an image that content uses", async () => {
