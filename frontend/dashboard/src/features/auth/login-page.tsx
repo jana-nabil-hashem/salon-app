@@ -1,7 +1,8 @@
 import { Form, Formik } from "formik";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { z } from "zod";
+import { useBrand, useTabTitle } from "@/features/salon/use-brand";
 import { AuthError } from "@/services/auth-api";
 import { LoginField } from "./login-field";
 import { useLogin, useSession } from "./use-session";
@@ -37,9 +38,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const from = useLocation().state?.from;
 
-  useEffect(() => {
-    document.title = "Sign in | Salon Jana Dashboard";
-  }, []);
+  const brand = useBrand();
+  useTabTitle("Sign in");
 
   if (session.data) {
     return <Navigate to={typeof from === "string" ? from : "/"} replace />;
@@ -48,14 +48,14 @@ export function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-end bg-linear-to-br from-rose-dark to-rose-deep p-12 text-white lg:flex">
-        <p className="text-4xl font-semibold">Salon Jana</p>
+        <p className="text-4xl font-semibold">{brand.name}</p>
         <p className="mt-3 max-w-sm text-blush">
           Manage your bookings, services and website in one place.
         </p>
       </div>
       <main className="flex items-center justify-center p-4 sm:p-8">
         <div className="animate-rise w-full max-w-sm rounded-3xl bg-white p-6 shadow-md sm:p-8">
-          <p className="font-semibold text-rose-deep lg:hidden">Salon Jana</p>
+          <p className="font-semibold text-rose-deep lg:hidden">{brand.name}</p>
           <h1 className="mt-1 text-2xl font-semibold">Sign in</h1>
           <p className="mt-1 text-sm text-ink-soft">
             Use your admin email and password.

@@ -5,12 +5,18 @@ import type { EmailContent } from "./booking-emails";
 
 export interface Mail extends EmailContent {
   readonly to: string;
+  /** Shown as the sender; the default when missing. */
+  readonly fromName?: string;
 }
 
 /** Sends one email. It rejects if the email could not be sent. */
 export type Mailer = (mail: Mail) => Promise<void>;
 
 const SENDER_NAME = "Salon Jana";
+
+/** The sender name, without characters that would break the From header. */
+const senderName = (mail: Mail): string =>
+  mail.fromName?.replace(/["<>\r\n]/g, "").trim() || SENDER_NAME;
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
 /**
@@ -40,7 +46,11 @@ export function createMailer(env: Env): Mailer | null {
     socketTimeout: 20_000,
   });
   return async (mail) => {
-    await transporter.sendMail({ from: `${SENDER_NAME} <${user}>`, ...mail });
+    const { fromName: _, ...content } = mail;
+    await transporter.sendMail({
+      from: `"${senderName(mail)}" <${user}>`,
+      ...content,
+    });
   };
 }
 
@@ -51,7 +61,7 @@ function brevoMailer(apiKey: string, from: string): Mailer {
       method: "POST",
       headers: { "api-key": apiKey, "content-type": "application/json" },
       body: JSON.stringify({
-        sender: { name: SENDER_NAME, email: from },
+        sender: { name: senderName(mail), email: from },
         to: [{ email: mail.to }],
         subject: mail.subject,
         textContent: mail.text,

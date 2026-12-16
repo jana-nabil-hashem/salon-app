@@ -28,7 +28,15 @@ export interface EmailLinks {
 /** What happened to a booking: new, cancelled or moved by the customer. */
 export type BookingEvent = "new" | "cancelled" | "moved";
 
-const SALON: Record<Locale, string> = { en: "Salon Jana", ar: "صالون جنى" };
+/** The salon's name and color preset, from its settings. */
+export interface Brand {
+  readonly name: Readonly<Record<Locale, string>>;
+  readonly theme?: string;
+}
+
+export const DEFAULT_BRAND: Brand = {
+  name: { en: "Salon Jana", ar: "صالون جنى" },
+};
 
 const LABELS: Record<
   Locale,
@@ -135,9 +143,10 @@ export function customerEmail(
   customer: CustomerDetails,
   links: EmailLinks = {},
   kind: CustomerEmailKind = "confirmed",
+  brand: Brand = DEFAULT_BRAND,
 ): EmailContent {
   const { locale, name } = customer;
-  const salon = SALON[locale];
+  const salon = brand.name[locale];
   const copy = COPY[locale];
   const words = copy[kind];
   const rows = detailRows(booking, locale);
@@ -158,6 +167,7 @@ export function customerEmail(
     html: renderEmail({
       locale,
       salon,
+      theme: brand.theme,
       preview: copy.preview(
         formatDate(booking.start, locale),
         formatTime(booking.start, locale),
@@ -194,6 +204,7 @@ export interface StaffNoticeOptions {
   /** The booked stylist's first name, when the notice is for her. */
   readonly stylist?: string;
   readonly event?: BookingEvent;
+  readonly brand?: Brand;
 }
 
 /** A notice for the salon owner, or for the stylist booked. */
@@ -202,7 +213,13 @@ export function ownerEmail(
   customer: CustomerDetails,
   options: StaffNoticeOptions = {},
 ): EmailContent {
-  const { links = {}, answers = [], stylist, event = "new" } = options;
+  const {
+    links = {},
+    answers = [],
+    stylist,
+    event = "new",
+    brand = DEFAULT_BRAND,
+  } = options;
   const { name, phone, email } = customer;
   const words = STAFF_WORDS[event];
   const rows = detailRows(booking, "en");
@@ -224,7 +241,8 @@ export function ownerEmail(
     text: `${words.heading}\n\nName: ${name}\nPhone: ${phone}\nEmail: ${email}\n\n${asText(rows)}${answers.map(([l, v]) => `\n${l}: ${v}`).join("")}`,
     html: renderEmail({
       locale: "en",
-      salon: SALON.en,
+      salon: brand.name.en,
+      theme: brand.theme,
       preview: what,
       heading:
         event === "new" && stylist ? "You have a new booking" : words.heading,
@@ -236,7 +254,7 @@ export function ownerEmail(
             url: `${links.dashboard}/calendar`,
           }
         : undefined,
-      footer: "Sent by your Salon Jana website.",
+      footer: `Sent by your ${brand.name.en} website.`,
     }),
   };
 }

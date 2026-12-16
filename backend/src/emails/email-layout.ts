@@ -1,14 +1,8 @@
 import type { Locale } from "../shared/constants";
+import { themeFor } from "../shared/themes";
 
-// The website's colors. Email apps ignore <style> tags and CSS variables,
-// so every style is written inline and the layout uses tables.
-const CREAM = "#fbf7f2";
-const SAND = "#f1e6da";
-const BLUSH = "#f0d5d5";
-const ROSE = "#b86b7e";
-const ROSE_DARK = "#8f4a5c";
-const INK = "#3b2f2f";
-const INK_SOFT = "#655555";
+// Email apps ignore <style> tags and CSS variables, so every style is
+// written inline, in the salon's theme colors, and the layout uses tables.
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "'Segoe UI', Helvetica, Arial, sans-serif";
 
@@ -27,6 +21,8 @@ export const escapeHtml = (value: string): string =>
 export interface EmailLayout {
   readonly locale: Locale;
   readonly salon: string;
+  /** The salon's color preset; the default when missing. */
+  readonly theme?: string;
   /** Short text that inboxes show next to the subject. */
   readonly preview: string;
   readonly heading: string;
@@ -36,12 +32,22 @@ export interface EmailLayout {
   readonly footer: string;
 }
 
-/** A branded email: pink J header, a details card and an optional button. */
+/** A branded email: a header with the salon's initial, a details card and an optional button. */
 export function renderEmail(email: EmailLayout): string {
   const rtl = email.locale === "ar";
   const dir = rtl ? "rtl" : "ltr";
   const start = rtl ? "right" : "left";
   const end = rtl ? "left" : "right";
+  const {
+    cream: CREAM,
+    sand: SAND,
+    blush: BLUSH,
+    rose: ROSE,
+    "rose-dark": ROSE_DARK,
+    ink: INK,
+    "ink-soft": INK_SOFT,
+  } = themeFor(email.theme).colors;
+  const initial = escapeHtml([...email.salon.trim()][0]?.toUpperCase() ?? "");
 
   const rows = email.rows
     .map(
@@ -80,7 +86,7 @@ export function renderEmail(email: EmailLayout): string {
             <td align="center" style="background:${BLUSH};padding:32px 24px 28px;">
               <table role="presentation" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td align="center" width="56" height="56" style="width:56px;height:56px;background:${ROSE};border-radius:14px;color:#ffffff;font-family:${SERIF};font-size:34px;font-weight:bold;line-height:56px;">J</td>
+                  <td align="center" width="56" height="56" style="width:56px;height:56px;background:${ROSE};border-radius:14px;color:#ffffff;font-family:${SERIF};font-size:34px;font-weight:bold;line-height:56px;">${initial}</td>
                 </tr>
               </table>
               <p style="margin:12px 0 0;font-family:${SERIF};font-size:20px;font-weight:bold;color:${ROSE_DARK};letter-spacing:1px;">${escapeHtml(email.salon)}</p>

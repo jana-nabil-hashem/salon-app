@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useTabTitle } from "@/features/salon/use-brand";
 
 export const BUTTON =
   "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -18,9 +18,7 @@ export function PageTitle({
   readonly title: string;
   readonly children?: ReactNode;
 }) {
-  useEffect(() => {
-    document.title = `${title} | Salon Jana Dashboard`;
-  }, [title]);
+  useTabTitle(title);
 
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

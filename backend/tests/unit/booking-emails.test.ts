@@ -61,4 +61,18 @@ describe("booking emails", () => {
     expect(mail.html).toContain("Allergies");
     expect(mail.html).toContain('href="https://admin.example/calendar"');
   });
+
+  it("uses the salon's own name and colors", () => {
+    const brand = {
+      name: { en: "Glow Studio", ar: "غلو ستوديو" },
+      theme: "emerald",
+    };
+    const mail = customerEmail(booking, customer, {}, "confirmed", brand);
+    expect(mail.subject).toContain("Glow Studio");
+    expect(mail.html).toContain("#2f6b4f");
+    expect(mail.html).not.toContain("Salon Jana");
+    expect(mail.html).toContain(">G</td>");
+    const owner = ownerEmail(booking, customer, { brand });
+    expect(owner.html).toContain("Sent by your Glow Studio website.");
+  });
 });

@@ -88,11 +88,11 @@ export const PAGES = [
   },
   {
     path: "/settings",
-    title: "Settings",
+    title: "Salon profile",
     area: "settings",
     group: "Admin",
     icon: "settings",
-    plan: "Salon contact details, social links, admins and roles.",
+    plan: "Name, logo, colors, contact details and social links.",
   },
 ] as const satisfies readonly {
   path: string;

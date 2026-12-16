@@ -3,16 +3,23 @@ import { Link, Outlet } from "react-router";
 import { Icon } from "@/components/ui/icons";
 import { AccountMenu } from "@/features/auth/account-menu";
 import { useSession } from "@/features/auth/use-session";
+import { imageUrl } from "@/features/media/media-api";
+import { useBrand } from "@/features/salon/use-brand";
 import { formatDay, salonToday } from "@/lib/format";
 import { canOpen } from "@/services/auth-api";
 import { NavLinks } from "./nav-links";
 
 function Brand() {
+  const { name, logo } = useBrand();
   return (
     <Link to="/" className="flex items-center gap-2.5 px-1">
-      <img src="/favicon.svg" alt="" className="size-8 rounded-lg" />
+      <img
+        src={logo ? imageUrl(logo) : "/favicon.svg"}
+        alt=""
+        className="size-8 rounded-lg object-contain"
+      />
       <span className="leading-tight">
-        <span className="block font-semibold text-ink">Salon Jana</span>
+        <span className="block font-semibold text-ink">{name}</span>
         <span className="block text-xs text-ink-soft">Dashboard</span>
       </span>
     </Link>

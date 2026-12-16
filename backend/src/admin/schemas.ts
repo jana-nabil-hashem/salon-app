@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SECTION_TYPES } from "../models/content.model";
 import { FIELD_TYPES } from "../models/form.model";
 import { HIGHLIGHTS } from "../models/settings.model";
+import { THEME_IDS } from "../shared/themes";
 
 // Every object is strict: unknown keys are rejected, never saved.
 const short = z.string().trim().min(1).max(200);
@@ -181,6 +182,7 @@ export const settingsSchema = z
       tiktok: link.optional(),
     }),
     logo: image.optional(),
+    theme: z.enum(THEME_IDS),
     seoDescription: title.optional(),
     highlights: z.array(z.enum(HIGHLIGHTS)).max(HIGHLIGHTS.length),
   })

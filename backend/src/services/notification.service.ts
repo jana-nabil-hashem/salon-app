@@ -1,12 +1,15 @@
 import {
   type BookingEvent,
+  type Brand,
   type CustomerDetails,
   customerEmail,
+  DEFAULT_BRAND,
   type EmailLinks,
   ownerEmail,
 } from "../emails/booking-emails";
 import type { Mail, Mailer } from "../emails/mailer";
 import type { Answer } from "../models/form.model";
+import { SettingsModel } from "../models/settings.model";
 import type { BookingConfirmation } from "../shared/booking";
 import { logger } from "../utils/logger";
 
@@ -14,6 +17,23 @@ export type EmailStatus = "sent" | "failed" | "off";
 
 const answerLines = (answers: readonly Answer[]): string =>
   answers.map((a) => `\n${a.label}: ${a.value}`).join("");
+
+/** The salon's name and colors from its settings, or the default. */
+export async function loadBrand(): Promise<Brand> {
+  try {
+    const settings = await SettingsModel.findOne({ key: "salon" })
+      .select("salonName theme")
+      .lean();
+    const en = settings?.salonName?.en?.trim() || DEFAULT_BRAND.name.en;
+    // A salon with only an English name keeps it in Arabic emails too.
+    const ar =
+      settings?.salonName?.ar?.trim() ||
+      (settings?.salonName?.en ? en : DEFAULT_BRAND.name.ar);
+    return { name: { en, ar }, theme: settings?.theme };
+  } catch {
+    return DEFAULT_BRAND;
+  }
+}
 
 /** Sends every mail and reports the outcome. Never rejects. */
 async function deliver(
@@ -54,7 +74,7 @@ const CUSTOMER_KIND = {
 } as const;
 
 /** Emails the customer, the owner and the stylist about a booking event. */
-export function sendBookingEmails(
+export async function sendBookingEmails(
   mailer: Mailer | null,
   ownerAddress: string | undefined,
   booking: BookingConfirmation,
@@ -62,19 +82,23 @@ export function sendBookingEmails(
   options: BookingEmailOptions = {},
 ): Promise<EmailStatus> {
   const { links = {}, stylists = [], event = "new" } = options;
+  if (!mailer) return "off";
+  const brand = await loadBrand();
   const answers = (options.answers ?? []).map(
     (a) => [a.label, a.value] as const,
   );
   const mails: Mail[] = [
     {
       to: customer.email,
-      ...customerEmail(booking, customer, links, CUSTOMER_KIND[event]),
+      fromName: brand.name[customer.locale],
+      ...customerEmail(booking, customer, links, CUSTOMER_KIND[event], brand),
     },
   ];
   if (ownerAddress) {
     mails.push({
       to: ownerAddress,
-      ...ownerEmail(booking, customer, { links, answers, event }),
+      fromName: brand.name.en,
+      ...ownerEmail(booking, customer, { links, answers, event, brand }),
     });
   }
   for (const stylist of stylists) {
@@ -82,10 +106,12 @@ export function sendBookingEmails(
     if (stylist.email === ownerAddress?.toLowerCase()) continue;
     mails.push({
       to: stylist.email,
+      fromName: brand.name.en,
       ...ownerEmail(booking, customer, {
         links,
         answers,
         event,
+        brand,
         stylist: stylist.firstName,
       }),
     });
@@ -94,16 +120,19 @@ export function sendBookingEmails(
 }
 
 /** Asks the customer, after her visit, to leave a review. */
-export function sendReviewRequest(
+export async function sendReviewRequest(
   mailer: Mailer | null,
   booking: BookingConfirmation,
   customer: CustomerDetails,
   links: EmailLinks,
 ): Promise<EmailStatus> {
+  if (!mailer) return "off";
+  const brand = await loadBrand();
   return deliver(mailer, [
     {
       to: customer.email,
-      ...customerEmail(booking, customer, links, "review"),
+      fromName: brand.name[customer.locale],
+      ...customerEmail(booking, customer, links, "review", brand),
     },
   ]);
 }
