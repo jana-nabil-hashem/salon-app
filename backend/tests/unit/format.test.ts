@@ -34,4 +34,9 @@ describe("formatPrice", () => {
     expect(formatPrice(25, "en")).toBe("$25");
     expect(formatPrice(25.5, "en")).toBe("$25.50");
   });
+
+  it("should put the dollar sign after the number in Arabic", () => {
+    expect(formatPrice(20, "ar")).toBe("20$");
+    expect(formatPrice(1250.5, "ar")).toBe("1,250.50$");
+  });
 });
