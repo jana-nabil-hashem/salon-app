@@ -5,7 +5,14 @@ import { z } from "zod";
 import type { Env } from "../config/env";
 import { validate } from "../validators/booking.validator";
 import { currentAdmin, requireAdmin } from "./auth.middleware";
-import { login, logout, REFRESH_SECONDS, refresh } from "./auth.service";
+import {
+  demoLogin,
+  login,
+  logout,
+  REFRESH_SECONDS,
+  refresh,
+} from "./auth.service";
+import { findDemoAccount } from "./demo";
 
 const COOKIE = "refresh_token";
 const loginSchema = z.object({
@@ -47,10 +54,28 @@ export function authRouter(env: Env): Router {
     message: { success: false, message: "too_many_requests" },
   });
 
+  const demoLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { success: false, message: "too_many_requests" },
+  });
+
   router.use(cookieParser());
   router.post("/login", loginLimit, async (req, res) => {
     const { email, password } = validate(loginSchema, req.body);
     send(res, await login(email, password, env.JWT_SECRET));
+  });
+  // The "Try the demo" button: shown only when a demo account exists.
+  router.get("/demo", async (_req, res) => {
+    res.json({
+      success: true,
+      data: { available: !!(await findDemoAccount()) },
+    });
+  });
+  router.post("/demo", demoLimit, async (_req, res) => {
+    send(res, await demoLogin(env.JWT_SECRET));
   });
   router.post("/refresh", async (req, res) => {
     send(res, await refresh(req.cookies[COOKIE], env.JWT_SECRET));

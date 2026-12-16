@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  demoAvailable,
+  demoLogin,
   login,
   logout,
   restoreSession,
@@ -30,6 +32,22 @@ export function useLogin() {
       login(input.email, input.password),
     onSuccess: (session: Session) => client.setQueryData(KEY, session),
   });
+}
+
+/** "Try the demo": only offered when the backend has a demo account. */
+export function useDemo() {
+  const client = useQueryClient();
+  const available = useQuery({
+    queryKey: ["demo-available"],
+    queryFn: demoAvailable,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const start = useMutation({
+    mutationFn: demoLogin,
+    onSuccess: (session: Session) => client.setQueryData(KEY, session),
+  });
+  return { available: available.data === true, start };
 }
 
 export function useLogout() {

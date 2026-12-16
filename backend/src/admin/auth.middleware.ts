@@ -10,6 +10,7 @@ import {
   readAccessToken,
   type SessionAdmin,
 } from "./auth.service";
+import { hidePersonalData } from "./demo";
 
 const METHOD_ACTION: Record<string, Action> = {
   GET: "read",
@@ -35,6 +36,13 @@ export function requireAdmin(secret: string): RequestHandler {
     const admin = id ? await findSessionAdmin(id) : null;
     if (!admin) throw new AppError("Please sign in", 401);
     res.locals.admin = admin;
+    if (admin.role.isDemo) {
+      if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+        throw new AppError("This is a demo: changes are not saved.", 403);
+      }
+      const json = res.json.bind(res);
+      res.json = (body) => json(hidePersonalData(body));
+    }
     next();
   };
 }

@@ -8,6 +8,7 @@ import {
   RefreshTokenModel,
 } from "../models/admin.model";
 import { AppError } from "../utils/app-error";
+import { findDemoAccount } from "./demo";
 
 export const ACCESS_SECONDS = 15 * 60;
 export const REFRESH_SECONDS = 7 * 24 * 60 * 60;
@@ -29,7 +30,9 @@ export interface SessionAdmin {
   email: string;
   firstName: string;
   lastName: string;
-  role: Pick<AdminTypeDocument, "name" | "isSuper" | "privileges">;
+  role: Pick<AdminTypeDocument, "name" | "isSuper" | "privileges"> & {
+    isDemo: boolean;
+  };
   /** Set for a stylist's account (never for a super admin): their bookings only. */
   staffId: string | null;
 }
@@ -52,13 +55,13 @@ export async function findSessionAdmin(
   if (!role) return null;
 
   const { email, firstName, lastName } = admin;
-  const { name, isSuper, privileges } = role;
+  const { name, isSuper, privileges, isDemo = false } = role;
   return {
     id: String(admin._id),
     email,
     firstName,
     lastName,
-    role: { name, isSuper, privileges },
+    role: { name, isSuper, privileges, isDemo },
     staffId: admin.staff && !isSuper ? String(admin.staff) : null,
   };
 }
@@ -93,6 +96,14 @@ export async function login(email: string, password: string, secret: string) {
   const admin =
     record && matches ? await findSessionAdmin(String(record._id)) : null;
   if (!admin) throw new AppError("Email or password is incorrect", 401);
+  return createSession(admin, secret);
+}
+
+/** Starts a session for the demo account, when there is one. */
+export async function demoLogin(secret: string) {
+  const id = await findDemoAccount();
+  const admin = id ? await findSessionAdmin(id) : null;
+  if (!admin) throw new AppError("There is no demo account", 404);
   return createSession(admin, secret);
 }
 
