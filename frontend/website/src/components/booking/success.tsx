@@ -14,6 +14,8 @@ import {
 interface SuccessProps {
   readonly booking: BookingConfirmation;
   readonly name: string;
+  /** Starts a new booking for another person, same contact details. */
+  readonly onAnother: () => void;
 }
 
 const SALON_ZONE = "Asia/Beirut";
@@ -79,7 +81,7 @@ function addToCalendar(booking: BookingConfirmation, salon: string) {
   URL.revokeObjectURL(link.href);
 }
 
-export function Success({ booking, name }: SuccessProps) {
+export function Success({ booking, name, onAnother }: SuccessProps) {
   const t = useTranslations();
   const locale = useLocale() as Locale; // the layout allows only known locales
   const heading = useRef<HTMLHeadingElement>(null);
@@ -96,7 +98,7 @@ export function Success({ booking, name }: SuccessProps) {
   }, []);
 
   return (
-    <div className="mt-10 text-center">
+    <div className="mt-10 pb-20 text-center">
       <div className="relative mx-auto h-28 w-full max-w-xs">
         {SPARKLES.map((sparkle) => (
           <span
@@ -228,7 +230,17 @@ export function Success({ booking, name }: SuccessProps) {
         <Link href="/" className={buttonStyles("outline")}>
           {t("notFound.home")}
         </Link>
+        <button
+          type="button"
+          onClick={onAnother}
+          className={buttonStyles("outline", "sm:col-span-2")}
+        >
+          {t("booking.bookAnother")}
+        </button>
       </div>
+      <p className="mt-2 text-center text-xs text-ink-soft">
+        {t("booking.bookAnotherHint")}
+      </p>
     </div>
   );
 }

@@ -88,7 +88,13 @@ function Steps({
   }, [step]);
 
   if (state.confirmation)
-    return <Success booking={state.confirmation} name={state.customerName} />;
+    return (
+      <Success
+        booking={state.confirmation}
+        name={state.customerName}
+        onAnother={() => dispatch({ type: "another" })}
+      />
+    );
 
   const go = (next: BookingStep) => dispatch({ type: "go", step: next });
   const total = chosen.reduce((sum, s) => sum + s.price, 0);
@@ -208,8 +214,15 @@ function Steps({
           apiUrl={apiUrl}
           choice={{ serviceIds, staffId: staff.id, start }}
           summary={summary}
-          onDone={(confirmation, name) =>
-            dispatch({ type: "done", confirmation, name })
+          contact={state.contact}
+          onDone={(confirmation, customer) =>
+            dispatch({
+              type: "done",
+              confirmation,
+              name: customer.name,
+              contact: { phone: customer.phone, email: customer.email },
+              date: salonDay(new Date(confirmation.start)),
+            })
           }
           onTaken={() => {
             dispatch({ type: "taken" });

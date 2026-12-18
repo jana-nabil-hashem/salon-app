@@ -16,7 +16,12 @@ interface DetailsFormProps {
     start: string;
   };
   readonly summary: ReactNode;
-  readonly onDone: (confirmation: BookingConfirmation, name: string) => void;
+  readonly onDone: (
+    confirmation: BookingConfirmation,
+    customer: { name: string; phone: string; email: string },
+  ) => void;
+  /** Phone and email already typed for the person booked before. */
+  readonly contact?: { phone: string; email: string } | null;
   readonly onTaken: () => void;
 }
 
@@ -45,7 +50,7 @@ export function DetailsForm(props: DetailsFormProps) {
 
   return (
     <Formik
-      initialValues={EMPTY}
+      initialValues={{ ...EMPTY, ...props.contact }}
       validate={validate}
       validateOnChange={false}
       onSubmit={async (values, { setStatus }) => {
@@ -58,7 +63,7 @@ export function DetailsForm(props: DetailsFormProps) {
               ...request,
               website: values.website,
             }),
-            customer.name,
+            customer,
           );
         } catch (error) {
           if (error instanceof ApiError && error.status === 409) {

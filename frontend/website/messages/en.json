@@ -98,7 +98,9 @@
     "seeYou": "Thank you, {name}. We cannot wait to see you ♥",
     "seeYouNoName": "Thank you. We cannot wait to see you ♥",
     "service": "Service",
-    "addToCalendar": "Add to my calendar"
+    "addToCalendar": "Add to my calendar",
+    "bookAnother": "Book for someone else",
+    "bookAnotherHint": "Coming with a friend? Book her visit too: your phone and email are filled in."
   },
   "notFound": {
     "title": "Page not found",
