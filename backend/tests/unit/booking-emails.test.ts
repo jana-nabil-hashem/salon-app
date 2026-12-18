@@ -87,4 +87,10 @@ describe("booking emails", () => {
     expect(mail.subject).toContain("فاتك موعدك");
     expect(mail.html).toContain(`href="${bookAgain}"`);
   });
+
+  it("reminds the customer, with the cancel rules", () => {
+    const mail = customerEmail(booking, customer, {}, "reminder");
+    expect(mail.subject).toContain("Reminder");
+    expect(mail.html).toContain("up to 3 hours before");
+  });
 });
