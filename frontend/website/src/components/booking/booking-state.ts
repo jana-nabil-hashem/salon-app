@@ -18,6 +18,15 @@ export interface BookingState {
   readonly customerName: string;
   /** Set when someone else took the chosen time. */
   readonly slotTaken: boolean;
+  /** After booking for one person: their phone and email, for the next. */
+  readonly contact: Contact | null;
+  /** The day just booked, offered first when booking for someone else. */
+  readonly lastDate: string | null;
+}
+
+export interface Contact {
+  readonly phone: string;
+  readonly email: string;
 }
 
 export type BookingAction =
@@ -27,7 +36,15 @@ export type BookingAction =
   | { type: "start"; start: string }
   | { type: "go"; step: BookingStep }
   | { type: "taken" }
-  | { type: "done"; confirmation: BookingConfirmation; name: string };
+  | {
+      type: "done";
+      confirmation: BookingConfirmation;
+      name: string;
+      contact: Contact;
+      date: string;
+    }
+  /** Starts again for someone else, keeping the contact details and day. */
+  | { type: "another" };
 
 export const initialState: BookingState = {
   step: 1,
@@ -38,6 +55,8 @@ export const initialState: BookingState = {
   confirmation: null,
   customerName: "",
   slotTaken: false,
+  contact: null,
+  lastDate: null,
 };
 
 /** Whether the choices of a step are complete, so Continue can be pressed. */
@@ -59,6 +78,8 @@ export function bookingReducer(
       if (!added && state.services.length >= MAX_SERVICES) return state;
       return {
         ...initialState,
+        contact: state.contact,
+        lastDate: state.lastDate,
         services: added
           ? state.services.filter((s) => s.id !== action.service.id)
           : [...state.services, action.service],
@@ -68,7 +89,7 @@ export function bookingReducer(
       return {
         ...state,
         staff: action.staff,
-        date: null,
+        date: state.lastDate,
         start: null,
         slotTaken: false,
       };
@@ -85,6 +106,14 @@ export function bookingReducer(
         ...state,
         confirmation: action.confirmation,
         customerName: action.name,
+        contact: action.contact,
+        lastDate: action.date,
+      };
+    case "another":
+      return {
+        ...initialState,
+        contact: state.contact,
+        lastDate: state.lastDate,
       };
   }
 }
