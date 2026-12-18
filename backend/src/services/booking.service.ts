@@ -23,8 +23,8 @@ import { ANY_STAFF, type BookingInput } from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
 import {
   type BookingEmailOptions,
-  sendAfterVisit,
   sendBookingEmails,
+  sendCustomerNotice,
 } from "./notification.service";
 
 /** The confirmation of a saved booking, from its stored copy. */
@@ -170,13 +170,49 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       { new: true },
     ).lean();
     if (!saved) return;
-    await sendAfterVisit(
+    await sendCustomerNotice(
       mailer,
       savedConfirmation(saved),
       saved.customer,
       links(saved.customer.locale, token),
       "review",
     );
+  };
+
+  /**
+   * Reminds customers the day before. A booking made less than a day ahead
+   * gets none (its confirmation is fresh), nor one starting within the hour.
+   * Each booking is claimed before sending, so it is reminded only once.
+   */
+  const sendDueReminders = async (now = new Date()): Promise<number> => {
+    const HOUR = 60 * 60 * 1000;
+    let sent = 0;
+    for (;;) {
+      const saved = await BookingModel.findOneAndUpdate(
+        {
+          status: "confirmed",
+          reminderSentAt: null,
+          start: {
+            $gt: new Date(now.getTime() + HOUR),
+            $lte: new Date(now.getTime() + 24 * HOUR),
+          },
+          $expr: {
+            $lte: ["$createdAt", { $subtract: ["$start", 24 * HOUR] }],
+          },
+        },
+        { reminderSentAt: now },
+        { new: true, sort: { start: 1 } },
+      ).lean();
+      if (!saved) return sent;
+      await sendCustomerNotice(
+        mailer,
+        savedConfirmation(saved),
+        saved.customer,
+        links(saved.customer.locale),
+        "reminder",
+      );
+      sent += 1;
+    }
   };
 
   /** After a no-show: tells the customer, once, with a link to book again. */
@@ -188,7 +224,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     ).lean();
     if (!saved) return;
     const { locale } = saved.customer;
-    await sendAfterVisit(
+    await sendCustomerNotice(
       mailer,
       savedConfirmation(saved),
       saved.customer,
@@ -273,6 +309,7 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     resend,
     requestReview,
     sendMissedNotice,
+    sendDueReminders,
     notify,
   };
 }

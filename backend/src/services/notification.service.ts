@@ -119,13 +119,13 @@ export async function sendBookingEmails(
   return deliver(mailer, mails);
 }
 
-/** One email to the customer after the visit: a review request or "you missed it". */
-export async function sendAfterVisit(
+/** One email to the customer: a reminder, a review request or "you missed it". */
+export async function sendCustomerNotice(
   mailer: Mailer | null,
   booking: BookingConfirmation,
   customer: CustomerDetails,
   links: EmailLinks,
-  kind: "review" | "missed",
+  kind: "reminder" | "review" | "missed",
 ): Promise<EmailStatus> {
   if (!mailer) return "off";
   const brand = await loadBrand();

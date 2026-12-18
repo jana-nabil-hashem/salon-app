@@ -17,6 +17,7 @@ import { ServiceModel } from "../../src/models/service.model";
 import { SettingsModel } from "../../src/models/settings.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
 import { StaffMemberModel } from "../../src/models/staff-member.model";
+import { createBookingService } from "../../src/services/booking.service";
 import { salonInstant } from "../../src/utils/slots";
 import {
   nextWorkingDay,
@@ -462,5 +463,35 @@ describe("several services in one booking", () => {
       email: "other@example.com",
     });
     expect(refused.status).toBe(422);
+  });
+});
+
+describe("reminders", () => {
+  it("should remind once, the day before, only bookings made earlier", async () => {
+    const { book } = setup();
+    await book();
+    await book({ start: at(12), email: "late@example.com" });
+    const [early, late] = await BookingModel.find().sort({ start: 1 });
+    const start = early?.start.getTime() ?? 0;
+    // The first was booked two days ahead; the second only the night before.
+    await BookingModel.collection.updateOne(
+      { _id: early?._id },
+      { $set: { createdAt: new Date(start - 48 * 3600_000) } },
+    );
+    await BookingModel.collection.updateOne(
+      { _id: late?._id },
+      { $set: { createdAt: new Date(start - 12 * 3600_000) } },
+    );
+    const mailer = vi.fn(async (_mail: Mail) => {});
+    const service = createBookingService(env, mailer);
+    const dayBefore = new Date(start - 20 * 3600_000);
+
+    expect(await service.sendDueReminders(dayBefore)).toBe(1);
+    expect(await service.sendDueReminders(dayBefore)).toBe(0);
+
+    expect(mailer).toHaveBeenCalledTimes(1);
+    const mail = mailer.mock.calls[0]?.[0];
+    expect(mail?.to).toBe("customer@example.com");
+    expect(mail?.subject).toContain("تذكير بموعدك");
   });
 });

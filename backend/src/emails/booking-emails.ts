@@ -80,6 +80,12 @@ const COPY = {
       intro: (name: string) =>
         `Hi ${name}, we were expecting you for the appointment below, but you could not make it. No problem: book a new time whenever it suits you.`,
     },
+    reminder: {
+      subject: (salon: string) => `Reminder: your appointment at ${salon}`,
+      heading: "See you soon",
+      intro: (name: string) =>
+        `Hi ${name}, this is a reminder of your appointment below. If you cannot come, please cancel or change it with the link in your confirmation email, so someone else can take the time.`,
+    },
     preview: (date: string, time: string) => `${date} at ${time}.`,
     greeting: (name: string) => `Hi ${name},`,
     manage: "Manage my booking",
@@ -120,6 +126,12 @@ const COPY = {
       intro: (name: string) =>
         `مرحباً ${name}، كنا بانتظارك في الموعد التالي لكنك لم تتمكني من الحضور. لا مشكلة، احجزي موعداً جديداً في الوقت الذي يناسبك.`,
     },
+    reminder: {
+      subject: (salon: string) => `تذكير بموعدك في ${salon}`,
+      heading: "نراكِ قريباً",
+      intro: (name: string) =>
+        `مرحباً ${name}، نذكّرك بموعدك التالي. إذا لم تتمكني من الحضور، يرجى إلغاؤه أو تغييره من الرابط في رسالة التأكيد، ليتمكن غيرك من حجز الوقت.`,
+    },
     preview: (date: string, time: string) => `${date} الساعة ${time}.`,
     greeting: (name: string) => `مرحباً ${name}،`,
     manage: "إدارة حجزي",
@@ -148,13 +160,14 @@ function detailRows(
 const asText = (rows: readonly (readonly [string, string])[]): string =>
   rows.map(([label, value]) => `${label}: ${value}`).join("\n");
 
-/** Emails to the customer: confirmed, moved, cancelled, a review request or a missed visit. */
+/** Emails to the customer: confirmed, moved, cancelled, a reminder, a review request or a missed visit. */
 export type CustomerEmailKind =
   | "confirmed"
   | "moved"
   | "cancelled"
   | "review"
-  | "missed";
+  | "missed"
+  | "reminder";
 
 /** An email to the customer, in the language they booked in. */
 export function customerEmail(
@@ -169,7 +182,8 @@ export function customerEmail(
   const copy = COPY[locale];
   const words = copy[kind];
   const rows = detailRows(booking, locale);
-  const active = kind === "confirmed" || kind === "moved";
+  const active =
+    kind === "confirmed" || kind === "moved" || kind === "reminder";
 
   const button =
     kind === "review" && links.manage
