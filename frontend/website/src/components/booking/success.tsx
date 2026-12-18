@@ -30,7 +30,7 @@ const SPARKLES = [
   { char: "✧", left: "92%", delay: "300ms" },
 ];
 
-function datePart(
+export function datePart(
   iso: string,
   locale: Locale,
   options: Intl.DateTimeFormatOptions,
@@ -81,15 +81,15 @@ function addToCalendar(booking: BookingConfirmation, salon: string) {
   URL.revokeObjectURL(link.href);
 }
 
-export function Success({ booking, name, onAnother }: SuccessProps) {
-  const t = useTranslations();
-  const locale = useLocale() as Locale; // the layout allows only known locales
+/** The animated tick and heading that open a confirmation. */
+export function Celebration({
+  title,
+  subtitle,
+}: {
+  readonly title: string;
+  readonly subtitle: string;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const firstName = name.trim().split(/\s+/)[0] ?? "";
-  const services = booking.serviceName.split(" + ");
-  const end = new Date(
-    new Date(booking.start).getTime() + booking.durationMinutes * 60_000,
-  ).toISOString();
 
   // Move focus so screen readers announce the result, and bring it into view.
   useEffect(() => {
@@ -98,7 +98,7 @@ export function Success({ booking, name, onAnother }: SuccessProps) {
   }, []);
 
   return (
-    <div className="mt-10 pb-20 text-center">
+    <>
       <div className="relative mx-auto h-28 w-full max-w-xs">
         {SPARKLES.map((sparkle) => (
           <span
@@ -127,13 +127,32 @@ export function Success({ booking, name, onAnother }: SuccessProps) {
         tabIndex={-1}
         className="font-display animate-rise mt-4 text-4xl text-rose-deep focus:outline-none"
       >
-        {t("booking.confirmedTitle")}
+        {title}
       </h2>
-      <p className="animate-rise mt-2 text-lg text-ink-soft">
-        {firstName
-          ? t("booking.seeYou", { name: firstName })
-          : t("booking.seeYouNoName")}
-      </p>
+      <p className="animate-rise mt-2 text-lg text-ink-soft">{subtitle}</p>
+    </>
+  );
+}
+
+export function Success({ booking, name, onAnother }: SuccessProps) {
+  const t = useTranslations();
+  const locale = useLocale() as Locale; // the layout allows only known locales
+  const firstName = name.trim().split(/\s+/)[0] ?? "";
+  const services = booking.serviceName.split(" + ");
+  const end = new Date(
+    new Date(booking.start).getTime() + booking.durationMinutes * 60_000,
+  ).toISOString();
+
+  return (
+    <div className="mt-10 pb-20 text-center">
+      <Celebration
+        title={t("booking.confirmedTitle")}
+        subtitle={
+          firstName
+            ? t("booking.seeYou", { name: firstName })
+            : t("booking.seeYouNoName")
+        }
+      />
 
       <div
         className="animate-rise mt-8 overflow-hidden rounded-3xl bg-white text-start shadow-md"

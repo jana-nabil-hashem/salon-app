@@ -15,3 +15,17 @@ export interface BookingConfirmation {
   readonly durationMinutes: number;
   readonly price: number;
 }
+
+/** At most this many people in one group booking, the customer included. */
+export const MAX_GUESTS = 5;
+
+/** One person's part of a group booking. */
+export interface GuestConfirmation extends BookingConfirmation {
+  readonly guestName: string;
+}
+
+/** A group booking: everyone starts together, each with her own stylist. */
+export interface GroupConfirmation {
+  readonly start: string;
+  readonly guests: readonly GuestConfirmation[];
+}

@@ -198,5 +198,28 @@
     "accessible": "مناسب للكراسي المتحرّكة",
     "kids_welcome": "أهلاً بالأطفال",
     "woman_owned": "تملكه امرأة"
+  },
+  "group": {
+    "cardTitle": "حجز لمجموعة",
+    "cardText": "لكِ وللآخرين",
+    "title": "حجز لمجموعة",
+    "whoIsComing": "من سيأتي؟",
+    "hint": "تبدأن جميعاً في الوقت نفسه، كل واحدة مع مصففتها.",
+    "you": "أنتِ",
+    "guest": "الضيفة {number}",
+    "chooseServices": "اختاري الخدمات",
+    "edit": "تعديل",
+    "remove": "إزالة",
+    "addGuest": "أضيفي ضيفة",
+    "maxGuests": "حتى {max} أشخاص في الحجز الواحد.",
+    "incomplete": "اختاري الخدمات والمصففة لكل واحدة.",
+    "single": "الحجز لي فقط",
+    "people": "{count, plural, one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصاً} other {# شخص}}",
+    "chooseTime": "اختاري وقتاً للجميع",
+    "guestNames": "أسماء الضيفات (اختياري)",
+    "guestName": "اسم الضيفة {number}",
+    "confirmedTitle": "تم تأكيد حجز المجموعة!",
+    "seeYou": "شكراً {name}. ننتظركنّ بفرح ♥",
+    "forWhom": "الاختيار لـ: {who}"
   }
 }

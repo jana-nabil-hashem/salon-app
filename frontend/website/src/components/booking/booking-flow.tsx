@@ -24,6 +24,7 @@ import {
   initialState,
 } from "./booking-state";
 import { DetailsForm } from "./details-form";
+import { GroupCard } from "./group-card";
 import { ServiceStep } from "./service-step";
 import { ANY_STAFF, StaffStep } from "./staff-step";
 import { Success } from "./success";
@@ -177,11 +178,14 @@ function Steps({
       </div>
 
       {step === 1 && (
-        <ServiceStep
-          services={services}
-          selected={chosen}
-          onToggle={(service) => dispatch({ type: "toggle", service })}
-        />
+        <>
+          <ServiceStep
+            services={services}
+            selected={chosen}
+            onToggle={(service) => dispatch({ type: "toggle", service })}
+          />
+          <GroupCard />
+        </>
       )}
       {step === 2 && (
         <StaffStep

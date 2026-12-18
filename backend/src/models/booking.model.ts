@@ -27,6 +27,8 @@ export interface BookingDocument {
   missedNoticeAt?: Date;
   /** Set once the reminder, the day before, went out. */
   reminderSentAt?: Date;
+  /** Bookings made together for a group share this id. */
+  group?: Types.ObjectId;
   createdAt?: Date;
   customer: { name: string; phone: string; email: string; locale: Locale };
   /** Every service, when several were booked together, one after another. */
@@ -80,6 +82,7 @@ const bookingSchema = new Schema<BookingDocument>(
     reviewRequestedAt: Date,
     missedNoticeAt: Date,
     reminderSentAt: Date,
+    group: { type: Schema.Types.ObjectId, index: true },
     customer: {
       name: text,
       phone: text,

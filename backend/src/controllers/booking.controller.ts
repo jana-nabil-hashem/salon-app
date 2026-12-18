@@ -4,6 +4,8 @@ import type { ApiSuccess } from "../shared/api";
 import {
   availabilitySchema,
   bookingSchema,
+  groupAvailabilitySchema,
+  groupBookingSchema,
   languageSchema,
   serviceParamsSchema,
   staffQuerySchema,
@@ -36,5 +38,16 @@ export function bookingController(service: BookingService) {
     const { serviceIds, lang } = validate(staffQuerySchema, req.query);
     send(res, await service.staff(serviceIds, lang));
   };
-  return { staff, staffFor, slots, create };
+  /** Times when a whole group can start together. */
+  const groupSlots: RequestHandler = async (req, res) => {
+    send(
+      res,
+      await service.groupSlots(validate(groupAvailabilitySchema, req.query)),
+    );
+  };
+  const createGroup: RequestHandler = async (req, res) => {
+    const input = validate(groupBookingSchema, req.body);
+    send(res, await service.bookGroup(input), 201);
+  };
+  return { staff, staffFor, slots, create, groupSlots, createGroup };
 }

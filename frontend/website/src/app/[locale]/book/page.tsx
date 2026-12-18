@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { BookingFlow } from "@/components/booking/booking-flow";
+import { GroupFlow } from "@/components/booking/group-flow";
 import { config } from "@/lib/config";
 import { type LocaleParams, resolveLocale } from "@/lib/locale";
 import { pageMetadata } from "@/lib/seo";
@@ -23,7 +24,11 @@ export async function generateMetadata({
 }
 
 interface BookPageProps extends LocaleParams {
-  readonly searchParams: Promise<{ service?: string; start?: string }>;
+  readonly searchParams: Promise<{
+    service?: string;
+    start?: string;
+    group?: string;
+  }>;
 }
 
 export default async function BookPage({
@@ -40,7 +45,9 @@ export default async function BookPage({
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 md:py-16">
       <h1 className="font-display text-4xl text-rose-deep">{t("title")}</h1>
-      {catalog?.services.length ? (
+      {catalog?.services.length && query.group === "1" ? (
+        <GroupFlow apiUrl={config.apiUrl} services={catalog.services} />
+      ) : catalog?.services.length ? (
         <BookingFlow
           // A new link from the chat starts a fresh booking.
           key={`${query.service}-${query.start}`}

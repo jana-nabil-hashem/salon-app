@@ -5,12 +5,13 @@ import {
   customerEmail,
   DEFAULT_BRAND,
   type EmailLinks,
+  groupEmail,
   ownerEmail,
 } from "../emails/booking-emails";
 import type { Mail, Mailer } from "../emails/mailer";
 import type { Answer } from "../models/form.model";
 import { SettingsModel } from "../models/settings.model";
-import type { BookingConfirmation } from "../shared/booking";
+import type { BookingConfirmation, GroupConfirmation } from "../shared/booking";
 import { logger } from "../utils/logger";
 
 export type EmailStatus = "sent" | "failed" | "off";
@@ -65,6 +66,8 @@ export interface BookingEmailOptions {
   readonly links?: EmailLinks;
   readonly stylists?: readonly StylistRecipient[];
   readonly event?: BookingEvent;
+  /** False for a group: the customer gets one email for everyone instead. */
+  readonly customerEmail?: boolean;
 }
 
 const CUSTOMER_KIND = {
@@ -87,13 +90,22 @@ export async function sendBookingEmails(
   const answers = (options.answers ?? []).map(
     (a) => [a.label, a.value] as const,
   );
-  const mails: Mail[] = [
-    {
-      to: customer.email,
-      fromName: brand.name[customer.locale],
-      ...customerEmail(booking, customer, links, CUSTOMER_KIND[event], brand),
-    },
-  ];
+  const mails: Mail[] =
+    options.customerEmail === false
+      ? []
+      : [
+          {
+            to: customer.email,
+            fromName: brand.name[customer.locale],
+            ...customerEmail(
+              booking,
+              customer,
+              links,
+              CUSTOMER_KIND[event],
+              brand,
+            ),
+          },
+        ];
   if (ownerAddress) {
     mails.push({
       to: ownerAddress,
@@ -117,6 +129,24 @@ export async function sendBookingEmails(
     });
   }
   return deliver(mailer, mails);
+}
+
+/** The customer's one confirmation for a whole group. */
+export async function sendGroupConfirmation(
+  mailer: Mailer | null,
+  group: GroupConfirmation,
+  customer: CustomerDetails,
+  links: EmailLinks,
+): Promise<EmailStatus> {
+  if (!mailer) return "off";
+  const brand = await loadBrand();
+  return deliver(mailer, [
+    {
+      to: customer.email,
+      fromName: brand.name[customer.locale],
+      ...groupEmail(group, customer, links, brand),
+    },
+  ]);
 }
 
 /** One email to the customer: a reminder, a review request or "you missed it". */

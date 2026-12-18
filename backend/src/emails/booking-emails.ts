@@ -1,4 +1,4 @@
-import type { BookingConfirmation } from "../shared/booking";
+import type { BookingConfirmation, GroupConfirmation } from "../shared/booking";
 import { CHANGE_NOTICE_HOURS, type Locale } from "../shared/constants";
 import { formatDate, formatPrice, formatTime } from "../shared/format";
 import { renderEmail } from "./email-layout";
@@ -212,6 +212,72 @@ export function customerEmail(
       rows,
       button,
       footer: active ? copy.footer : copy.plainFooter,
+    }),
+  };
+}
+
+const GROUP_COPY = {
+  en: {
+    subject: (salon: string) => `Your group booking at ${salon} is confirmed`,
+    heading: "Your group booking is confirmed",
+    intro: (name: string, count: number) =>
+      `Hi ${name}, thank you for booking for ${count} people. Everyone starts at the same time, each with her own stylist.`,
+    total: "Total",
+    footer: `You can cancel or change your own booking up to ${CHANGE_NOTICE_HOURS} hours before it. To change a guest's, please call us.`,
+  },
+  ar: {
+    subject: (salon: string) => `تم تأكيد حجز المجموعة في ${salon}`,
+    heading: "تم تأكيد حجز المجموعة",
+    intro: (name: string, count: number) =>
+      `مرحباً ${name}، شكراً لحجزك لـ${count} أشخاص. ستبدأن جميعاً في الوقت نفسه، كل واحدة مع مصففتها.`,
+    total: "المجموع",
+    footer: `يمكنك إلغاء حجزك أو تغييره حتى ${CHANGE_NOTICE_HOURS} ساعات قبل الموعد. لتغيير حجز إحدى الضيفات، يرجى الاتصال بنا.`,
+  },
+} as const;
+
+/** One confirmation for a whole group: each guest, then the time and total. */
+export function groupEmail(
+  group: GroupConfirmation,
+  customer: CustomerDetails,
+  links: EmailLinks = {},
+  brand: Brand = DEFAULT_BRAND,
+): EmailContent {
+  const { locale, name } = customer;
+  const salon = brand.name[locale];
+  const words = GROUP_COPY[locale];
+  const copy = COPY[locale];
+  const [, , dateLabel = "", timeLabel = ""] = LABELS[locale];
+  const total = group.guests.reduce((sum, guest) => sum + guest.price, 0);
+  const rows: [string, string][] = [
+    ...group.guests.map((guest): [string, string] => [
+      guest.guestName,
+      `${guest.serviceName} · ${guest.staffName}`,
+    ]),
+    [dateLabel, formatDate(group.start, locale)],
+    [timeLabel, formatTime(group.start, locale)],
+    [words.total, formatPrice(total, locale)],
+  ];
+  const button = links.manage
+    ? { label: copy.manage, url: links.manage }
+    : undefined;
+  const intro = words.intro(name, group.guests.length);
+
+  return {
+    subject: words.subject(salon),
+    text: `${copy.greeting(name)}\n\n${words.heading}.\n\n${asText(rows)}${button ? `\n\n${button.label}: ${button.url}` : ""}\n\n${copy.signOff}\n${salon}`,
+    html: renderEmail({
+      locale,
+      salon,
+      theme: brand.theme,
+      preview: copy.preview(
+        formatDate(group.start, locale),
+        formatTime(group.start, locale),
+      ),
+      heading: words.heading,
+      intro,
+      rows,
+      button,
+      footer: words.footer,
     }),
   };
 }

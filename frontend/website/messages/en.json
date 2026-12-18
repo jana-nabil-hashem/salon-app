@@ -198,5 +198,28 @@
     "accessible": "Wheelchair accessible",
     "kids_welcome": "Kids welcome",
     "woman_owned": "Woman-owned"
+  },
+  "group": {
+    "cardTitle": "Book group appointment",
+    "cardText": "For yourself and others",
+    "title": "Group booking",
+    "whoIsComing": "Who is coming?",
+    "hint": "Everyone starts at the same time, each with her own stylist.",
+    "you": "You",
+    "guest": "Guest {number}",
+    "chooseServices": "Choose services",
+    "edit": "Edit",
+    "remove": "Remove",
+    "addGuest": "Add a guest",
+    "maxGuests": "Up to {max} people in one booking.",
+    "incomplete": "Choose services and a stylist for everyone.",
+    "single": "Book just for me",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "chooseTime": "Choose a time for everyone",
+    "guestNames": "Your guests' names (optional)",
+    "guestName": "Name of guest {number}",
+    "confirmedTitle": "Your group booking is confirmed!",
+    "seeYou": "Thank you, {name}. We cannot wait to see you all ♥",
+    "forWhom": "Choosing for: {who}"
   }
 }
