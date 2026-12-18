@@ -119,12 +119,13 @@ export async function sendBookingEmails(
   return deliver(mailer, mails);
 }
 
-/** Asks the customer, after her visit, to leave a review. */
-export async function sendReviewRequest(
+/** One email to the customer after the visit: a review request or "you missed it". */
+export async function sendAfterVisit(
   mailer: Mailer | null,
   booking: BookingConfirmation,
   customer: CustomerDetails,
   links: EmailLinks,
+  kind: "review" | "missed",
 ): Promise<EmailStatus> {
   if (!mailer) return "off";
   const brand = await loadBrand();
@@ -132,7 +133,7 @@ export async function sendReviewRequest(
     {
       to: customer.email,
       fromName: brand.name[customer.locale],
-      ...customerEmail(booking, customer, links, "review", brand),
+      ...customerEmail(booking, customer, links, kind, brand),
     },
   ]);
 }

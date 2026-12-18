@@ -23,6 +23,8 @@ export interface EmailLinks {
   readonly dashboard?: string;
   /** The customer's own "manage my booking" page. */
   readonly manage?: string;
+  /** "Book again", with the same service already chosen. */
+  readonly bookAgain?: string;
 }
 
 /** What happened to a booking: new, cancelled or moved by the customer. */
@@ -72,6 +74,12 @@ const COPY = {
       intro: (name: string) =>
         `Hi ${name}, thank you for visiting us. It takes one minute to tell us how it went, and it helps us a lot.`,
     },
+    missed: {
+      subject: (salon: string) => `You missed your appointment at ${salon}`,
+      heading: "We missed you",
+      intro: (name: string) =>
+        `Hi ${name}, we were expecting you for the appointment below, but you could not make it. No problem: book a new time whenever it suits you.`,
+    },
     preview: (date: string, time: string) => `${date} at ${time}.`,
     greeting: (name: string) => `Hi ${name},`,
     manage: "Manage my booking",
@@ -106,6 +114,12 @@ const COPY = {
       intro: (name: string) =>
         `مرحباً ${name}، شكراً لزيارتك. أخبرينا برأيك في دقيقة واحدة، فهذا يساعدنا كثيراً.`,
     },
+    missed: {
+      subject: (salon: string) => `فاتك موعدك في ${salon}`,
+      heading: "افتقدناكِ",
+      intro: (name: string) =>
+        `مرحباً ${name}، كنا بانتظارك في الموعد التالي لكنك لم تتمكني من الحضور. لا مشكلة، احجزي موعداً جديداً في الوقت الذي يناسبك.`,
+    },
     preview: (date: string, time: string) => `${date} الساعة ${time}.`,
     greeting: (name: string) => `مرحباً ${name}،`,
     manage: "إدارة حجزي",
@@ -134,8 +148,13 @@ function detailRows(
 const asText = (rows: readonly (readonly [string, string])[]): string =>
   rows.map(([label, value]) => `${label}: ${value}`).join("\n");
 
-/** Emails to the customer: confirmed, moved, cancelled or asking for a review. */
-export type CustomerEmailKind = "confirmed" | "moved" | "cancelled" | "review";
+/** Emails to the customer: confirmed, moved, cancelled, a review request or a missed visit. */
+export type CustomerEmailKind =
+  | "confirmed"
+  | "moved"
+  | "cancelled"
+  | "review"
+  | "missed";
 
 /** An email to the customer, in the language they booked in. */
 export function customerEmail(
@@ -157,9 +176,11 @@ export function customerEmail(
       ? { label: copy.leaveReview, url: links.manage }
       : active && links.manage
         ? { label: copy.manage, url: links.manage }
-        : links.website
-          ? { label: copy.bookAgain, url: `${links.website}/${locale}/book` }
-          : undefined;
+        : links.bookAgain
+          ? { label: copy.bookAgain, url: links.bookAgain }
+          : links.website
+            ? { label: copy.bookAgain, url: `${links.website}/${locale}/book` }
+            : undefined;
 
   return {
     subject: words.subject(salon),

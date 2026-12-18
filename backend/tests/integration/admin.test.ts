@@ -278,6 +278,42 @@ describe("roles", () => {
   });
 });
 
+describe("no-shows", () => {
+  it("should email the customer once, with a link to book the same service", async () => {
+    const mailer = vi.fn(async (_mail: Mail) => {});
+    const app = createApp(testEnv({ UPLOAD_DIR: uploads }), mailer);
+    const owner = await signIn(app);
+    await request(app)
+      .post("/api/v1/bookings")
+      .send({
+        ...ids,
+        start: new Date(salonInstant(nextWorkingDay(), 600)).toISOString(),
+        name: "Rima Customer",
+        phone: "70000000",
+        email: "rima@example.com",
+      });
+    const booking = await BookingModel.findOne().orFail();
+
+    const res = await owner
+      .as("patch", `/bookings/${booking._id}`)
+      .send({ status: "no_show" });
+    const missed = () =>
+      mailer.mock.calls
+        .map(([mail]) => mail)
+        .filter((mail) => mail.subject.includes("missed"));
+    await vi.waitFor(() => expect(missed()).toHaveLength(1));
+
+    expect(res.status).toBe(200);
+    const [mail] = missed();
+    expect(mail?.to).toBe("rima@example.com");
+    expect(mail?.subject).toContain("You missed your appointment");
+    expect(mail?.html).toContain(`/en/book?service=${ids.serviceId}`);
+    expect(
+      (await BookingModel.findById(booking._id).lean())?.missedNoticeAt,
+    ).toBeInstanceOf(Date);
+  });
+});
+
 describe("demo account", () => {
   async function demo(app = makeApp()) {
     const res = await request(app).post("/api/v1/admin/auth/demo");

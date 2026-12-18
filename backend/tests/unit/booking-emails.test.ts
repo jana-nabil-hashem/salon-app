@@ -75,4 +75,16 @@ describe("booking emails", () => {
     const owner = ownerEmail(booking, customer, { brand });
     expect(owner.html).toContain("Sent by your Glow Studio website.");
   });
+
+  it("tells a customer she missed her visit, in Arabic too", () => {
+    const bookAgain = "https://salon.example/ar/book?service=abc";
+    const mail = customerEmail(
+      booking,
+      { ...customer, locale: "ar" },
+      { bookAgain },
+      "missed",
+    );
+    expect(mail.subject).toContain("فاتك موعدك");
+    expect(mail.html).toContain(`href="${bookAgain}"`);
+  });
 });

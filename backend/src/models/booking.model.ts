@@ -23,6 +23,8 @@ export interface BookingDocument {
   manageTokenHash?: string;
   /** Set once the review request email went out. */
   reviewRequestedAt?: Date;
+  /** Set once the "you missed your appointment" email went out. */
+  missedNoticeAt?: Date;
   customer: { name: string; phone: string; email: string; locale: Locale };
   /** Every service, when several were booked together, one after another. */
   items?: {
@@ -73,6 +75,7 @@ const bookingSchema = new Schema<BookingDocument>(
     },
     manageTokenHash: { type: String, select: false },
     reviewRequestedAt: Date,
+    missedNoticeAt: Date,
     customer: {
       name: text,
       phone: text,
