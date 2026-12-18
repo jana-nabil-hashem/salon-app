@@ -4,6 +4,8 @@ import {
   type Customer,
   catalogResponseSchema,
   confirmationSchema,
+  type GroupConfirmation,
+  groupConfirmationSchema,
   slotSchema,
 } from "@/shared";
 
@@ -88,6 +90,46 @@ export function createBooking(
   booking: BookingRequest,
 ): Promise<BookingConfirmation> {
   return request(`${apiUrl}/api/v1/bookings`, confirmationSchema, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(booking),
+  });
+}
+
+/** One person in a group: her services and stylist (or "any"). */
+export interface GroupGuest {
+  readonly serviceIds: readonly string[];
+  readonly staffId: string;
+  readonly name?: string;
+}
+
+/** Times on one salon day when the whole group can start together. */
+export function fetchGroupSlots(
+  apiUrl: string,
+  date: string,
+  guests: readonly GroupGuest[],
+) {
+  const query = new URLSearchParams({
+    date,
+    guests: guests
+      .map((guest) => `${guest.serviceIds.join(",")}:${guest.staffId}`)
+      .join("|"),
+  });
+  return request(`${apiUrl}/api/v1/group-availability?${query}`, slotsSchema);
+}
+
+export interface GroupBookingRequest extends Customer {
+  readonly guests: readonly GroupGuest[];
+  readonly start: string;
+  readonly website: string;
+}
+
+/** Books the whole group at once; all are saved or none. */
+export function createGroupBooking(
+  apiUrl: string,
+  booking: GroupBookingRequest,
+): Promise<GroupConfirmation> {
+  return request(`${apiUrl}/api/v1/bookings/group`, groupConfirmationSchema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(booking),

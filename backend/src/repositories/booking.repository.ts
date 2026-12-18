@@ -63,29 +63,44 @@ export async function findBusyIntervals(
 const isDuplicateKey = (error: unknown): boolean =>
   error instanceof Error && "code" in error && error.code === 11000;
 
+type NewBooking = Omit<BookingDocument, "_id" | "status" | "emailStatus">;
+
 /**
  * Saves a booking and reserves its time in one transaction.
  * Throws a 409 AppError if any part of that time is already reserved.
  */
-export async function insertBooking(
-  booking: Omit<BookingDocument, "_id" | "status" | "emailStatus">,
-): Promise<string> {
-  const id = new mongoose.Types.ObjectId();
-  const locks = segmentsFor(
-    booking.start.getTime(),
-    booking.snapshot.durationMinutes,
-  ).map((segment) => ({ staff: booking.staff, segment, booking: id }));
+export async function insertBooking(booking: NewBooking): Promise<string> {
+  const [id] = await insertBookings([booking]);
+  return id ?? "";
+}
+
+/**
+ * Saves several bookings (a group) and reserves their times together: all
+ * are saved or none. Throws a 409 AppError if any time is already reserved.
+ */
+export async function insertBookings(
+  bookings: readonly NewBooking[],
+): Promise<string[]> {
+  const rows = bookings.map((booking) => ({
+    ...booking,
+    _id: new mongoose.Types.ObjectId(),
+  }));
+  const locks = rows.flatMap((row) =>
+    segmentsFor(row.start.getTime(), row.snapshot.durationMinutes).map(
+      (segment) => ({ staff: row.staff, segment, booking: row._id }),
+    ),
+  );
 
   try {
     await mongoose.connection.transaction(async (session) => {
       await SlotLockModel.insertMany(locks, { session });
-      await BookingModel.create([{ ...booking, _id: id }], { session });
+      await BookingModel.create(rows, { session, ordered: true });
     });
   } catch (error) {
     if (isDuplicateKey(error)) throw new AppError("slot_unavailable", 409);
     throw error;
   }
-  return String(id);
+  return rows.map((row) => String(row._id));
 }
 
 /**

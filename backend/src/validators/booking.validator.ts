@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { answersSchema } from "../content/form.service";
+import { MAX_GUESTS } from "../shared/booking";
 import {
   BOOKING_WINDOW_DAYS,
   DEFAULT_LOCALE,
@@ -52,16 +53,19 @@ export const staffQuerySchema = z
   .transform(toServiceIds)
   .refine(hasServices, "invalid_choice");
 
+/** A salon day inside the booking window. */
+const availabilityDate = z.iso
+  .date()
+  .refine(
+    (day) => upcomingSalonDays(BOOKING_WINDOW_DAYS).includes(day),
+    "date_out_of_range",
+  );
+
 export const availabilitySchema = z
   .object({
     ...servicesInQuery,
     staffId: staffChoice,
-    date: z.iso
-      .date()
-      .refine(
-        (day) => upcomingSalonDays(BOOKING_WINDOW_DAYS).includes(day),
-        "date_out_of_range",
-      ),
+    date: availabilityDate,
   })
   .transform(toServiceIds)
   .refine(hasServices, "invalid_choice");
@@ -102,3 +106,38 @@ export function validate<T extends z.ZodType>(
   }
   return result.data;
 }
+
+const guestSchema = z.object({
+  serviceIds: serviceList,
+  staffId: staffChoice,
+  /** Optional for the guests; the first person is the customer herself. */
+  name: z.string().trim().max(80).optional(),
+});
+
+/** A day of free times for a group; guests as "id,id:staff|id:staff". */
+export const groupAvailabilitySchema = z.object({
+  date: availabilityDate,
+  guests: z
+    .string()
+    .max(1000)
+    .transform((value) =>
+      value.split("|").map((guest) => {
+        const [ids = "", staffId = ""] = guest.split(":");
+        return { serviceIds: ids.split(",").filter(Boolean), staffId };
+      }),
+    )
+    .pipe(z.array(guestSchema).min(2).max(MAX_GUESTS)),
+});
+
+export const groupBookingSchema = customerSchema.extend({
+  answers: answersSchema,
+  guests: z.array(guestSchema).min(2, "invalid_choice").max(MAX_GUESTS),
+  start: z
+    .string()
+    .max(40)
+    .refine((value) => !Number.isNaN(Date.parse(value)), "start_invalid"),
+  website: z.string().max(0).optional(),
+});
+
+export type GroupGuest = z.output<typeof guestSchema>;
+export type GroupBookingInput = z.output<typeof groupBookingSchema>;

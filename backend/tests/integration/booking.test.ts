@@ -495,3 +495,66 @@ describe("reminders", () => {
     expect(mail?.subject).toContain("تذكير بموعدك");
   });
 });
+
+describe("group bookings", () => {
+  async function nailsId() {
+    const nails = await ServiceModel.findOne({ legacyId: 2 }).orFail();
+    return String(nails._id);
+  }
+
+  it("should offer only times when everyone can start together", async () => {
+    const { app } = setup();
+    const nails = await nailsId();
+    const slots = (guests: string) =>
+      request(app).get("/api/v1/group-availability").query({ date, guests });
+
+    const fits = await slots(`${ids.serviceId}:any|${nails}:any`);
+    // Only Sam does cuts, so two cuts at once never fit.
+    const twoCuts = await slots(`${ids.serviceId}:any|${ids.serviceId}:any`);
+
+    expect(fits.status).toBe(200);
+    expect(fits.body.data.map((s: { start: string }) => s.start)).toContain(
+      at(10),
+    );
+    expect(twoCuts.body.data).toEqual([]);
+  });
+
+  it("should book everyone at once, email the customer once, and refuse a full time", async () => {
+    const { app, mailer } = setup();
+    const nails = await nailsId();
+    const group = {
+      name: "Rima Customer",
+      phone: "70 000 000",
+      email: "rima@example.com",
+      locale: "en",
+      start: at(10),
+      guests: [
+        { serviceIds: [ids.serviceId], staffId: "any" },
+        { serviceIds: [nails], staffId: "any", name: "Lina" },
+      ],
+    };
+
+    const res = await request(app).post("/api/v1/bookings/group").send(group);
+    const again = await request(app).post("/api/v1/bookings/group").send(group);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.guests).toMatchObject([
+      { guestName: "Rima Customer", serviceName: "Cut", staffName: "Sam" },
+      { guestName: "Lina", serviceName: "Nails", staffName: "Lea" },
+    ]);
+    const saved = await BookingModel.find().lean();
+    expect(saved).toHaveLength(2);
+    expect(String(saved[0]?.group)).toBe(String(saved[1]?.group));
+    expect(again.status).toBe(409);
+    await vi.waitFor(() =>
+      expect(
+        mailer.mock.calls.filter(([mail]) => mail.to === "rima@example.com"),
+      ).toHaveLength(1),
+    );
+    const [[customerMail] = []] = mailer.mock.calls.filter(
+      ([mail]) => mail.to === "rima@example.com",
+    );
+    expect(customerMail?.subject).toContain("group booking");
+    expect(customerMail?.html).toContain("Lina");
+  });
+});

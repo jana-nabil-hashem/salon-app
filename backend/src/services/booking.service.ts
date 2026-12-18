@@ -1,4 +1,4 @@
-import type { Types } from "mongoose";
+import { Types } from "mongoose";
 import type { Env } from "../config/env";
 import { checkAnswers } from "../content/form.service";
 import type { CustomerDetails, EmailLinks } from "../emails/booking-emails";
@@ -7,24 +7,36 @@ import { AdminModel } from "../models/admin.model";
 import { type BookingDocument, BookingModel } from "../models/booking.model";
 import { localize } from "../models/common";
 import { servicePrice } from "../models/service.model";
-import { insertBooking } from "../repositories/booking.repository";
+import {
+  insertBooking,
+  insertBookings,
+} from "../repositories/booking.repository";
 import { findServiceStaff } from "../repositories/catalog.repository";
 import type {
   BookingConfirmation,
+  GroupConfirmation,
+  GuestConfirmation,
   ServiceStaff,
   Slot,
 } from "../shared/booking";
 import type { Locale } from "../shared/constants";
 import { toSalonDay } from "../shared/format";
 import { AppError } from "../utils/app-error";
+import { assignStaff } from "../utils/group";
 import { logger } from "../utils/logger";
 import { newManageToken } from "../utils/manage-token";
-import { ANY_STAFF, type BookingInput } from "../validators/booking.validator";
+import {
+  ANY_STAFF,
+  type BookingInput,
+  type GroupBookingInput,
+  type GroupGuest,
+} from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
 import {
   type BookingEmailOptions,
   sendBookingEmails,
   sendCustomerNotice,
+  sendGroupConfirmation,
 } from "./notification.service";
 
 /** The confirmation of a saved booking, from its stored copy. */
@@ -302,10 +314,170 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     throw new AppError("slot_unavailable", 409);
   };
 
+  /** Each guest's possible stylists that day, with their free starts. */
+  const guestOptions = (guests: readonly GroupGuest[], date: string) =>
+    Promise.all(
+      guests.map(async (guest) => {
+        const ids =
+          guest.staffId === ANY_STAFF
+            ? await serviceStaffIds(guest.serviceIds)
+            : [guest.staffId];
+        if (!ids.length) throw new AppError("invalid_choice", 422);
+        const found = await Promise.all(
+          ids.map((staffId) =>
+            findAvailability({ serviceIds: guest.serviceIds, staffId, date }),
+          ),
+        );
+        return found.map((option) => ({
+          ...option,
+          free: new Set(option.starts),
+        }));
+      }),
+    );
+  type GuestOption = Awaited<ReturnType<typeof guestOptions>>[number][number];
+
+  /** One different, free stylist per guest at this start, or null. */
+  const groupAt = (
+    options: readonly (readonly GuestOption[])[],
+    start: number,
+  ): GuestOption[] | null => {
+    const free = options.map((list) => list.filter((o) => o.free.has(start)));
+    const pick = assignStaff(
+      free.map((list) => list.map((o) => String(o.staff._id))),
+    );
+    if (!pick) return null;
+    const chosen = free.flatMap((list, index) =>
+      list.filter((o) => String(o.staff._id) === pick[index]).slice(0, 1),
+    );
+    return chosen.length === free.length ? chosen : null;
+  };
+
+  /** Times when the whole group can start together. */
+  const groupSlots = async (query: {
+    date: string;
+    guests: readonly GroupGuest[];
+  }): Promise<Slot[]> => {
+    const options = await guestOptions(query.guests, query.date);
+    const starts = [
+      ...new Set(options.flatMap((list) => list.flatMap((o) => o.starts))),
+    ].sort((a, b) => a - b);
+    return starts
+      .filter((start) => groupAt(options, start))
+      .map((start) => ({ start: new Date(start).toISOString() }));
+  };
+
+  /**
+   * Books everyone in a group at one start, each with her own stylist, all
+   * or nothing. The customer gets one email; each stylist her own notice.
+   */
+  const bookGroup = async (
+    input: GroupBookingInput,
+  ): Promise<GroupConfirmation> => {
+    const start = Date.parse(input.start);
+    const options = await guestOptions(
+      input.guests,
+      toSalonDay(new Date(start)),
+    );
+    const chosen = groupAt(options, start);
+    if (!chosen) throw new AppError("slot_unavailable", 409);
+    const answers = await checkAnswers("booking", input.answers);
+    const { name, phone, email, locale } = input;
+    const group = new Types.ObjectId();
+    const guestLabel = (index: number, lang: Locale) =>
+      lang === "ar" ? `ضيفة ${index + 1}` : `Guest ${index + 1}`;
+
+    const parts = chosen.map((found, index) => {
+      const guest = input.guests[index];
+      const own = index === 0 ? name : guest?.name?.trim();
+      const { services, durationMinutes } = found;
+      const names = (lang: Locale) =>
+        services.map((item) => localize(item.name, lang)).join(" + ");
+      const price = services.reduce(
+        (sum, item) => sum + servicePrice(item).price,
+        0,
+      );
+      const token = newManageToken();
+      const first = services[0];
+      if (!first) throw new AppError("invalid_choice", 422);
+      const confirmation: GuestConfirmation = {
+        guestName: own || guestLabel(index, locale),
+        serviceName: names(locale),
+        staffName: localize(found.staff.name, locale),
+        start: new Date(start).toISOString(),
+        durationMinutes,
+        price,
+      };
+      const doc = {
+        group,
+        answers: index === 0 ? answers : [],
+        service: first._id,
+        ...(services.length > 1 && {
+          items: services.map((item) => ({
+            service: item._id,
+            name: localize(item.name, "en"),
+            price: servicePrice(item).price,
+            durationMinutes: item.durationMinutes,
+          })),
+        }),
+        staff: found.staff._id,
+        start: new Date(start),
+        end: new Date(start + durationMinutes * 60_000),
+        // The salon sees who each guest came with.
+        customer: {
+          name: own || `${name} · ${guestLabel(index, "en")}`,
+          phone,
+          email,
+          locale,
+        },
+        manageTokenHash: token.hash,
+        snapshot: {
+          serviceName: names("en"),
+          staffName: localize(found.staff.name, "en"),
+          price,
+          durationMinutes,
+        },
+      };
+      return {
+        doc,
+        confirmation,
+        token: token.token,
+        staffId: found.staff._id,
+      };
+    });
+
+    const ids = await insertBookings(parts.map((part) => part.doc));
+    const result: GroupConfirmation = {
+      start: new Date(start).toISOString(),
+      guests: parts.map((part) => part.confirmation),
+    };
+    // Emails go out in the background, after the reply.
+    void (async () => {
+      for (const [index, part] of parts.entries()) {
+        const id = ids[index];
+        if (!id) continue;
+        await notify(id, part.staffId, part.confirmation, part.doc.customer, {
+          answers: part.doc.answers,
+          customerEmail: false,
+        });
+      }
+      await sendGroupConfirmation(
+        mailer,
+        result,
+        { name, phone, email, locale },
+        links(locale, parts[0]?.token),
+      );
+    })().catch((error: unknown) =>
+      logger.error({ err: error }, "Group emails failed"),
+    );
+    return result;
+  };
+
   return {
     staff,
     slots,
+    groupSlots,
     book,
+    bookGroup,
     resend,
     requestReview,
     sendMissedNotice,
