@@ -69,6 +69,8 @@ function GroupSteps({ apiUrl, services }: GroupFlowProps) {
   const [start, setStart] = useState<string | null>(null);
   const [taken, setTaken] = useState(false);
   const [done, setDone] = useState<GroupConfirmation | null>(null);
+  // Set when Continue is pressed before everyone has chosen.
+  const [nudge, setNudge] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
   // Each new screen starts at the top of the page.
@@ -87,6 +89,9 @@ function GroupSteps({ apiUrl, services }: GroupFlowProps) {
     index === 0 ? tg("you") : tg("guest", { number: index + 1 });
   const total = guests.reduce((sum, guest) => sum + priceOf(guest), 0);
   const ready = guests.every(complete);
+  const missing = guests.flatMap((guest, index) =>
+    complete(guest) ? [] : [index],
+  );
   const payload: GroupGuest[] = guests.map((guest) => ({
     serviceIds: guest.services.map((service) => service.id),
     staffId: guest.staff?.id ?? "",
@@ -132,8 +137,18 @@ function GroupSteps({ apiUrl, services }: GroupFlowProps) {
     if (stage.kind === "guests") {
       return {
         text: tg("people", { count: guests.length }),
-        enabled: ready,
-        next: () => setStage({ kind: "time" }),
+        // Always pressable: when someone is missing, it shows who.
+        enabled: true,
+        next: () => {
+          if (ready) {
+            setStage({ kind: "time" });
+            return;
+          }
+          setNudge(true);
+          document
+            .getElementById(`guest-${missing[0] ?? 0}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        },
       };
     }
     if (stage.kind === "services" && editing) {
@@ -206,11 +221,14 @@ function GroupSteps({ apiUrl, services }: GroupFlowProps) {
             {guests.map((guest, index) => (
               <li
                 key={guest.key}
+                id={`guest-${index}`}
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-2xl border-2 p-4",
                   complete(guest)
                     ? "border-transparent bg-sand"
-                    : "border-dashed border-rose bg-white",
+                    : nudge
+                      ? "border-rose-dark bg-blush"
+                      : "border-dashed border-rose bg-white",
                 )}
               >
                 <span className="min-w-0">
@@ -271,7 +289,17 @@ function GroupSteps({ apiUrl, services }: GroupFlowProps) {
             </p>
           )}
           {!ready && (
-            <p className="mt-4 text-sm text-ink-soft">{tg("incomplete")}</p>
+            <p
+              role={nudge ? "alert" : undefined}
+              className={cn(
+                "mt-4 text-sm",
+                nudge ? "rounded-2xl bg-blush p-4 text-ink" : "text-ink-soft",
+              )}
+            >
+              {tg("incomplete", {
+                who: missing.map((index) => label(index)).join(", "),
+              })}
+            </p>
           )}
         </section>
       )}

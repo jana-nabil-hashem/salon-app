@@ -212,7 +212,7 @@
     "remove": "Remove",
     "addGuest": "Add a guest",
     "maxGuests": "Up to {max} people in one booking.",
-    "incomplete": "Choose services and a stylist for everyone.",
+    "incomplete": "Still to choose services and a stylist for: {who}.",
     "single": "Book just for me",
     "people": "{count, plural, one {# person} other {# people}}",
     "chooseTime": "Choose a time for everyone",
