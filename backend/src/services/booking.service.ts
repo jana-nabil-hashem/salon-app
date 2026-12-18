@@ -23,8 +23,8 @@ import { ANY_STAFF, type BookingInput } from "../validators/booking.validator";
 import { findAvailability, type SlotQuery } from "./availability.service";
 import {
   type BookingEmailOptions,
+  sendAfterVisit,
   sendBookingEmails,
-  sendReviewRequest,
 } from "./notification.service";
 
 /** The confirmation of a saved booking, from its stored copy. */
@@ -170,11 +170,34 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
       { new: true },
     ).lean();
     if (!saved) return;
-    await sendReviewRequest(
+    await sendAfterVisit(
       mailer,
       savedConfirmation(saved),
       saved.customer,
       links(saved.customer.locale, token),
+      "review",
+    );
+  };
+
+  /** After a no-show: tells the customer, once, with a link to book again. */
+  const sendMissedNotice = async (id: string): Promise<void> => {
+    const saved = await BookingModel.findOneAndUpdate(
+      { _id: id, status: "no_show", missedNoticeAt: null },
+      { missedNoticeAt: new Date() },
+      { new: true },
+    ).lean();
+    if (!saved) return;
+    const { locale } = saved.customer;
+    await sendAfterVisit(
+      mailer,
+      savedConfirmation(saved),
+      saved.customer,
+      {
+        ...links(locale),
+        // The same service is already chosen on the booking page.
+        bookAgain: `${env.WEB_ORIGIN}/${locale}/book?service=${String(saved.service)}`,
+      },
+      "missed",
     );
   };
 
@@ -243,7 +266,15 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
     throw new AppError("slot_unavailable", 409);
   };
 
-  return { staff, slots, book, resend, requestReview, notify };
+  return {
+    staff,
+    slots,
+    book,
+    resend,
+    requestReview,
+    sendMissedNotice,
+    notify,
+  };
 }
 
 export type BookingService = ReturnType<typeof createBookingService>;

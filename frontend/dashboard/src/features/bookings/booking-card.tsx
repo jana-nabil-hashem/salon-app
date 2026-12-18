@@ -92,7 +92,10 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
                 className={OUTLINE}
                 disabled={busy}
                 onClick={() =>
-                  apply("no_show", "Mark the customer as a no-show?")
+                  apply(
+                    "no_show",
+                    "Mark the customer as a no-show? She gets an email with a link to book again.",
+                  )
                 }
               >
                 No-show

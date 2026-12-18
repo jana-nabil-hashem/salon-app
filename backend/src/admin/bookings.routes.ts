@@ -179,12 +179,20 @@ export function adminBookingRouter(service: BookingService): Router {
     await assertReachable(id, res);
     const data = await changeStatus(id, status, ownBookings(res));
     await logActivity(req, res, "bookings", id);
-    // After a visit, the customer is asked for a review (in the background).
+    // After a visit, the customer is asked for a review; after a no-show,
+    // she is told she missed it. Both in the background.
     if (status === "completed") {
       void service
         .requestReview(id)
         .catch((error: unknown) =>
           logger.error({ err: error }, "Review request not sent"),
+        );
+    }
+    if (status === "no_show") {
+      void service
+        .sendMissedNotice(id)
+        .catch((error: unknown) =>
+          logger.error({ err: error }, "Missed notice not sent"),
         );
     }
     res.json({ success: true, data });
