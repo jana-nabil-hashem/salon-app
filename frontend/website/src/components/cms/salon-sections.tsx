@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { PriceTag } from "@/components/ui/price-tag";
 import { RatingBadge } from "@/components/ui/rating-badge";
 import { Link } from "@/i18n/navigation";
@@ -43,7 +44,8 @@ export function ServicesSection({ section, items }: ListProps<ServiceCard>) {
             className="flex flex-col rounded-3xl bg-white p-6 shadow-sm transition duration-300 ease-out hover:-translate-y-1 hover:shadow-lg"
           >
             {service.category && (
-              <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">
+              <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-ink-soft uppercase">
+                <CategoryIcon category={service.category} className="size-9" />
                 <bdi>{service.category}</bdi>
               </p>
             )}

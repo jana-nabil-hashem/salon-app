@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { PriceTag } from "@/components/ui/price-tag";
 import { cn } from "@/lib/utils";
 import type { Service } from "@/shared";
@@ -126,12 +127,22 @@ export function ServiceStep(props: ServiceStepProps) {
               aria-selected={tab === key}
               onClick={() => setTab(key)}
               className={cn(
-                "min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition",
+                "flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition",
+                key !== ALL && key !== OFFERS && "ps-1.5",
                 tab === key
                   ? "bg-rose-dark text-white"
                   : "bg-sand text-ink hover:bg-blush",
               )}
             >
+              {key !== ALL && key !== OFFERS && (
+                <CategoryIcon
+                  category={key === OTHER ? "" : key}
+                  className={cn(
+                    "size-7",
+                    tab === key && "bg-white/20 text-white",
+                  )}
+                />
+              )}
               {tabLabel(key)}
             </button>
           ))}
@@ -159,7 +170,10 @@ export function ServiceStep(props: ServiceStepProps) {
         {groups.map((group) => (
           <section key={group.name || "all"}>
             {group.name && (
-              <h3 className="mb-3 text-sm font-semibold tracking-wide text-ink-soft uppercase">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-wide text-ink-soft uppercase">
+                <CategoryIcon
+                  category={group.name === OTHER ? "" : group.name}
+                />
                 {group.name === OTHER ? t("booking.other") : group.name}
               </h3>
             )}
