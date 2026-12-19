@@ -130,9 +130,29 @@ export function FaqSection({ section, items }: ListProps<Faq>) {
       <div className="grid max-w-3xl gap-3">
         {items.map((faq) => (
           // Native disclosure: works with a keyboard and without JavaScript.
-          <details key={faq.id} className="rounded-2xl bg-white p-4 shadow-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          <details
+            key={faq.id}
+            className="group rounded-2xl bg-white p-4 shadow-sm"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
               {faq.question}
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blush text-rose-dark transition duration-300 group-open:rotate-180"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
             </summary>
             <p className="animate-rise mt-2 text-ink-soft">{faq.answer}</p>
           </details>
