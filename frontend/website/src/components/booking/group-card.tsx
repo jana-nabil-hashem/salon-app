@@ -8,7 +8,7 @@ export function GroupCard() {
   return (
     <Link
       href="/book?group=1"
-      className="mt-10 flex items-center justify-between gap-4 rounded-2xl border-2 border-sand bg-white p-5 transition hover:border-rose"
+      className="mt-6 mb-8 flex items-center justify-between gap-4 rounded-2xl border-2 border-sand bg-white px-5 py-4 transition hover:border-rose"
     >
       <span>
         <span className="block font-semibold">{t("cardTitle")}</span>

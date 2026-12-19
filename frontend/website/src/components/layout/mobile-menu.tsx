@@ -43,6 +43,16 @@ export function MobileMenu() {
       </button>
 
       {open && (
+        // Dims the page; a tap outside the menu closes it.
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="absolute inset-x-0 top-full h-dvh cursor-default bg-ink/30"
+        />
+      )}
+      {open && (
         <nav
           id="mobile-menu"
           aria-label={t("label")}

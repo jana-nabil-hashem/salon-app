@@ -43,8 +43,10 @@ export default async function BookPage({
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 md:py-16">
-      <h1 className="font-display text-4xl text-rose-deep">{t("title")}</h1>
+    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 md:py-16">
+      <h1 className="font-display text-3xl text-rose-deep sm:text-4xl">
+        {t("title")}
+      </h1>
       {catalog?.services.length && query.group === "1" ? (
         <GroupFlow apiUrl={config.apiUrl} services={catalog.services} />
       ) : catalog?.services.length ? (
