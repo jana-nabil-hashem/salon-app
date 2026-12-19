@@ -179,12 +179,13 @@ function Steps({
 
       {step === 1 && (
         <>
+          {/* Near the top, so on a phone it is seen before the long list. */}
+          <GroupCard />
           <ServiceStep
             services={services}
             selected={chosen}
             onToggle={(service) => dispatch({ type: "toggle", service })}
           />
-          <GroupCard />
         </>
       )}
       {step === 2 && (

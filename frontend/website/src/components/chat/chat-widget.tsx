@@ -216,7 +216,7 @@ export function ChatWidget({ apiUrl }: { readonly apiUrl: string }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={open ? t("close") : t("open")}
-        className="grid size-14 place-items-center rounded-full bg-rose-dark text-2xl text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-rose-deep"
+        className="grid size-12 place-items-center rounded-full bg-rose-dark text-xl sm:size-14 sm:text-2xl text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-rose-deep"
       >
         {open ? "✕" : "💬"}
       </button>
