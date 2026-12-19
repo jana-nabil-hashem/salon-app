@@ -33,8 +33,15 @@ export const bookingSchema = z.object({
   answers: z
     .array(z.object({ key: z.string(), label: z.string(), value: z.string() }))
     .default([]),
+  /** Set when several people were booked together at the same time. */
+  group: z.string().optional(),
+  groupSize: z.number().optional(),
 });
 export type Booking = z.output<typeof bookingSchema>;
+
+/** The customer name, marked when the booking is part of a group. */
+export const customerLabel = (booking: Booking) =>
+  booking.group ? `👥 ${booking.customer.name}` : booking.customer.name;
 
 const useBookingMutation = <T>(run: (input: T) => Promise<unknown>) => {
   const client = useQueryClient();

@@ -24,6 +24,7 @@ import {
 import { BookingModel } from "../../src/models/booking.model";
 import { PageModel } from "../../src/models/content.model";
 import { ContactMessageModel } from "../../src/models/form.model";
+import { ServiceModel } from "../../src/models/service.model";
 import { SlotLockModel } from "../../src/models/slot-lock.model";
 import { StaffMemberModel } from "../../src/models/staff-member.model";
 import { salonInstant } from "../../src/utils/slots";
@@ -126,7 +127,8 @@ describe("admin sign-in", () => {
     }
 
     expect(last).toBe(429);
-  });
+    // Eleven slow password checks: more than the default 5 s on a busy machine.
+  }, 30_000);
 });
 
 describe("roles", () => {
@@ -275,6 +277,40 @@ describe("roles", () => {
       .send({ name: "Weaker" });
 
     expect(res.status).toBe(409);
+  });
+});
+
+describe("group bookings in the dashboard", () => {
+  it("should show the group size and list the group together", async () => {
+    const owner = await signIn();
+    const nails = await ServiceModel.findOne({ legacyId: 2 }).orFail();
+    const res = await request(owner.app)
+      .post("/api/v1/bookings/group")
+      .send({
+        name: "Rima Customer",
+        phone: "70000000",
+        email: "rima@example.com",
+        start: new Date(salonInstant(nextWorkingDay(), 600)).toISOString(),
+        guests: [
+          { serviceIds: [ids.serviceId], staffId: "any" },
+          { serviceIds: [String(nails._id)], staffId: "any" },
+        ],
+      });
+    expect(res.status).toBe(201);
+
+    const list = await owner.as("get", "/bookings");
+    const group = String(list.body.data[0].group);
+    const together = await owner.as("get", `/bookings?group=${group}`);
+
+    expect(
+      list.body.data.map((b: { groupSize: number }) => b.groupSize),
+    ).toEqual([2, 2]);
+    expect(together.body.meta.total).toBe(2);
+    expect(
+      together.body.data.map(
+        (b: { customer: { name: string } }) => b.customer.name,
+      ),
+    ).toContain("Rima Customer · Guest 2");
   });
 });
 
