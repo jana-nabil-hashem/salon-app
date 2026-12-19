@@ -2,9 +2,11 @@ import { useState } from "react";
 import { CARD, ErrorNote, OUTLINE, PRIMARY, QUIET } from "@/components/ui/kit";
 import { Badge } from "@/components/ui/list-kit";
 import { formatDateTime, formatSalonTime } from "@/lib/format";
+import { useAdminList } from "@/services/resource";
 import { formatPrice } from "@/shared";
 import {
   type Booking,
+  bookingSchema,
   STATUS_LABELS,
   useChangeStatus,
   useResendEmail,
@@ -24,6 +26,36 @@ export const STATUS_TONES = {
   no_show: "muted",
 } as const;
 
+/** The other people booked together with this booking. */
+function GroupMembers({ booking }: { readonly booking: Booking }) {
+  const group = booking.group ?? "";
+  const list = useAdminList("bookings", bookingSchema, { group });
+  const others = (list.data?.data ?? []).filter(
+    (other) => other._id !== booking._id,
+  );
+
+  return (
+    <section className="rounded-lg bg-cream p-3 text-sm">
+      <h3 className="font-semibold">
+        Booked together · {booking.groupSize ?? others.length + 1} people
+      </h3>
+      {list.isPending && <p className="text-ink-soft">Loading…</p>}
+      {list.isError && <ErrorNote error={list.error} />}
+      <ul className="mt-1 grid gap-1">
+        {others.map((other) => (
+          <li key={other._id} className="flex flex-wrap justify-between gap-2">
+            <span>
+              {other.customer.name} · {other.snapshot.serviceName} ·{" "}
+              {other.snapshot.staffName}
+            </span>
+            <span className="text-ink-soft">{STATUS_LABELS[other.status]}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** A booking's details and the actions allowed for its status. */
 export function BookingDetails({ booking }: { readonly booking: Booking }) {
   const change = useChangeStatus();
@@ -42,6 +74,7 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
 
   return (
     <div className="grid gap-4">
+      {booking.group && <GroupMembers booking={booking} />}
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {[
           [
@@ -157,7 +190,12 @@ export function BookingCard({ booking }: { readonly booking: Booking }) {
             {customer.name} · {snapshot.serviceName} · {snapshot.staffName}
           </span>
         </span>
-        <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+        <span className="flex flex-wrap gap-1.5">
+          {booking.group && (
+            <Badge>{`Group · ${booking.groupSize ?? 2} people`}</Badge>
+          )}
+          <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+        </span>
       </button>
       {open && (
         <div className="animate-rise mt-4 border-t border-sand pt-4">

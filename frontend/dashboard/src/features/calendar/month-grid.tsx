@@ -1,4 +1,4 @@
-import type { Booking } from "@/features/bookings/booking-api";
+import { type Booking, customerLabel } from "@/features/bookings/booking-api";
 import { formatDay, formatSalonTime, salonToday } from "@/lib/format";
 import { type Placed, stylistColor } from "./calendar-model";
 
@@ -77,7 +77,7 @@ export function MonthGrid({
                           {formatSalonTime(booking.start)}
                         </span>
                         <span className="truncate font-medium">
-                          {booking.customer.name}
+                          {customerLabel(booking)}
                         </span>
                       </button>
                     </li>

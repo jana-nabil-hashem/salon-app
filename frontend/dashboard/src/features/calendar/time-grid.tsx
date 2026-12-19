@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Booking } from "@/features/bookings/booking-api";
+import { type Booking, customerLabel } from "@/features/bookings/booking-api";
 import {
   formatDay,
   formatSalonTime,
@@ -209,8 +209,8 @@ function BookingBlock({
         className={`block truncate font-semibold ${booking.status === "no_show" ? "line-through" : ""}`}
       >
         {short
-          ? `${formatSalonTime(booking.start)} ${booking.customer.name}`
-          : booking.customer.name}
+          ? `${formatSalonTime(booking.start)} ${customerLabel(booking)}`
+          : customerLabel(booking)}
       </span>
       {!short && (
         <>

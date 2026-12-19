@@ -25,7 +25,34 @@ const filterSchema = listSchema.extend({
   role: z.string().trim().max(80).optional(),
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
+  /** The other bookings made together with one (a group visit). */
+  group: objectId.optional(),
 });
+
+/** Adds how many people each group booking was made for. */
+async function withGroupSize<T extends { group?: mongoose.Types.ObjectId }>(
+  rows: T[],
+): Promise<(T & { groupSize?: number })[]> {
+  const groups = [
+    ...new Set(rows.flatMap((row) => (row.group ? [String(row.group)] : []))),
+  ];
+  if (!groups.length) return rows;
+  const counts = await BookingModel.aggregate<{
+    _id: mongoose.Types.ObjectId;
+    size: number;
+  }>([
+    {
+      $match: {
+        group: { $in: groups.map((id) => new mongoose.Types.ObjectId(id)) },
+      },
+    },
+    { $group: { _id: "$group", size: { $sum: 1 } } },
+  ]);
+  const sizes = new Map(counts.map((count) => [String(count._id), count.size]));
+  return rows.map((row) =>
+    row.group ? { ...row, groupSize: sizes.get(String(row.group)) } : row,
+  );
+}
 const statusSchema = z.strictObject({
   status: z.enum(["cancelled", "completed", "no_show"]),
 });
@@ -88,10 +115,11 @@ export function adminBookingRouter(service: BookingService): Router {
 
   router.get("/", async (req, res) => {
     const query = validate(filterSchema, req.query);
-    const { page, limit, term, status, staffId, role, from, to } = query;
+    const { page, limit, term, status, staffId, role, from, to, group } = query;
     const pattern = term && { $regex: escapeRegex(term), $options: "i" };
     const filter = {
       ...(status && { status }),
+      ...(group && { group }),
       ...(await staffFilter(staffId, role)),
       // Last, so a stylist's own filter always wins.
       ...ownBookings(res),
@@ -115,7 +143,11 @@ export function adminBookingRouter(service: BookingService): Router {
       BookingModel.countDocuments(filter),
     ]);
     const totalPages = Math.ceil(total / limit);
-    res.json({ success: true, data, meta: { page, limit, total, totalPages } });
+    res.json({
+      success: true,
+      data: await withGroupSize(data),
+      meta: { page, limit, total, totalPages },
+    });
   });
 
   router.get("/summary", async (_req, res) => {
