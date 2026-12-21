@@ -8,6 +8,16 @@ Salon booking app with MongoDB. Three independent apps, each with its own packag
 | `frontend/website/` | Public website (Next.js, English and Arabic) | http://localhost:3001 |
 | `frontend/dashboard/` | CMS (React): bookings, services, team, hours, pages and images | http://localhost:5173 |
 
+## Online
+
+| App | Address | Host |
+|---|---|---|
+| Website | https://salon-app-rouge-phi.vercel.app | Vercel (`frontend/website`) |
+| Dashboard | https://salon-jana-dashboard.vercel.app | Vercel (`frontend/dashboard`) |
+| API | https://salon-jana-api.onrender.com | Render (`backend`) |
+
+Vercel publishes both apps again after each push to `main`.
+
 ## First run with MongoDB Atlas
 
 1. In Atlas, open **Network Access** and add your current IP address.
