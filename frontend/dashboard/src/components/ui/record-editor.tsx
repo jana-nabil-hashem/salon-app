@@ -2,6 +2,7 @@ import { Form, Formik, type FormikValues } from "formik";
 import { type ReactNode, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useRemoveRecord, useSaveRecord } from "@/services/resource";
+import { askConfirm } from "./confirm";
 import { ErrorNote, OUTLINE } from "./kit";
 import { SaveBar } from "./save-bar";
 
@@ -46,14 +47,14 @@ export function RecordEditor<T extends FormikValues>(
               className={`${OUTLINE} justify-self-start`}
               disabled={dirty || remove.isPending}
               title={dirty ? "Save or discard your changes first" : undefined}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `${props.deleteLabel}? This cannot be undone here.`,
-                  )
-                ) {
-                  remove.mutate(id);
-                }
+              onClick={async () => {
+                const ok = await askConfirm({
+                  title: `${props.deleteLabel}?`,
+                  message: "This cannot be undone here.",
+                  confirmLabel: props.deleteLabel,
+                  danger: true,
+                });
+                if (ok) remove.mutate(id);
               }}
             >
               {props.deleteLabel}

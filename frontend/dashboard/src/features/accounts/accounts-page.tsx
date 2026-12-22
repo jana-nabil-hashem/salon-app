@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
+import { askConfirm } from "@/components/ui/confirm";
 import {
   CARD,
   ErrorNote,
@@ -320,9 +321,14 @@ export function AccountsPage() {
                       type="button"
                       className={QUIET}
                       disabled={remove.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Delete ${account.email}?`))
-                          remove.mutate(account._id);
+                      onClick={async () => {
+                        const ok = await askConfirm({
+                          title: `Delete ${account.email}?`,
+                          message: "They will not be able to sign in again.",
+                          confirmLabel: "Delete",
+                          danger: true,
+                        });
+                        if (ok) remove.mutate(account._id);
                       }}
                     >
                       Delete
