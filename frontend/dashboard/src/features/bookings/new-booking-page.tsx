@@ -35,6 +35,17 @@ const catalogSchema = z.object({
 });
 const slotList = z.array(z.object({ start: z.string() }));
 const FIELD = "grid gap-1 text-sm font-semibold";
+const LEGEND = "mb-1 text-sm font-semibold";
+
+/** A round choice button; dark when chosen. */
+const chip = (on: boolean, extra = "") =>
+  `flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-semibold transition ${extra} ${
+    on
+      ? "border-rose-dark bg-rose-dark text-white"
+      : "border-sand bg-white hover:border-rose-dark/40 hover:bg-blush"
+  }`;
+
+type CatalogService = z.infer<typeof catalogSchema>["services"][number];
 const EMPTY = {
   serviceId: "",
   staffId: "",
@@ -129,79 +140,108 @@ export function NewBookingPage() {
             });
           }}
         >
-          <label className={FIELD}>
-            Service
-            <select
-              required
-              className={INPUT}
-              value={serviceId}
-              onChange={(e) =>
-                update({ serviceId: e.target.value, staffId: "", start: "" })
-              }
-            >
-              <option value="">Choose…</option>
-              {services.data?.services.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={FIELD}>
-            Team member
-            <select
-              required
-              className={INPUT}
-              value={staffId}
-              disabled={!serviceId}
-              onChange={(e) => update({ staffId: e.target.value, start: "" })}
-            >
-              <option value="">Choose…</option>
-              {staff.data?.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className={FIELD}>
-              Day
-              <select
-                required
-                className={INPUT}
-                value={day}
-                disabled={!staffId}
-                onChange={(e) => update({ day: e.target.value, start: "" })}
-              >
-                <option value="">Choose…</option>
+          <ServicePicker
+            services={services.data?.services ?? []}
+            loading={services.isPending}
+            selected={service}
+            onSelect={(id) => update({ serviceId: id, staffId: "", start: "" })}
+          />
+          {serviceId && (
+            <fieldset className="animate-rise grid gap-2">
+              <legend className={LEGEND}>Team member</legend>
+              {staff.isPending ? (
+                <p className="text-sm text-ink-soft">Loading the team…</p>
+              ) : staff.data?.length === 0 ? (
+                <p className="text-sm text-ink-soft">
+                  Nobody on the team offers this service yet.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {staff.data?.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={m.id === staffId}
+                      onClick={() => update({ staffId: m.id, start: "" })}
+                      className={chip(m.id === staffId, "gap-2 ps-1.5")}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`flex size-8 items-center justify-center rounded-full text-sm font-semibold ${
+                          m.id === staffId
+                            ? "bg-white/20 text-white"
+                            : "bg-blush text-rose-dark"
+                        }`}
+                      >
+                        {m.name.slice(0, 1)}
+                      </span>
+                      {m.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          )}
+          {staffId && (
+            <fieldset className="animate-rise grid gap-2">
+              <legend className={LEGEND}>Day</legend>
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
                 {days.map((value) => (
-                  <option key={value} value={value}>
-                    {new Date(`${value}T12:00:00Z`).toUTCString().slice(0, 11)}
-                  </option>
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={value === day}
+                    aria-label={formatDay(value, "dddd D MMMM")}
+                    onClick={() => update({ day: value, start: "" })}
+                    className={`flex min-w-16 shrink-0 flex-col items-center rounded-2xl border-2 px-3 py-2 transition ${
+                      value === day
+                        ? "border-rose-dark bg-rose-dark text-white"
+                        : "border-sand bg-white hover:border-rose-dark/40 hover:bg-blush"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold uppercase opacity-80">
+                      {formatDay(value, "ddd")}
+                    </span>
+                    <span className="text-lg font-semibold">
+                      {formatDay(value, "D")}
+                    </span>
+                    <span className="text-xs opacity-80">
+                      {formatDay(value, "MMM")}
+                    </span>
+                  </button>
                 ))}
-              </select>
-            </label>
-            <label className={FIELD}>
-              Free time
-              <select
-                required
-                className={INPUT}
-                value={form.start}
-                disabled={!slots.data?.length}
-                onChange={(e) => update({ start: e.target.value })}
-              >
-                <option value="">
-                  {slots.data?.length === 0 ? "No free times" : "Choose…"}
-                </option>
-                {slots.data?.map((slot) => (
-                  <option key={slot.start} value={slot.start}>
-                    {formatSalonTime(slot.start)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+              </div>
+            </fieldset>
+          )}
+          {staffId && day && (
+            <fieldset className="animate-rise grid gap-2">
+              <legend className={LEGEND}>Free time</legend>
+              {slots.isPending ? (
+                <p className="text-sm text-ink-soft">Finding free times…</p>
+              ) : slots.data?.length === 0 ? (
+                <p className="rounded-2xl bg-sand px-4 py-3 text-sm text-ink-soft">
+                  No free times that day. Try another day.
+                </p>
+              ) : (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
+                  {slots.data?.map((slot) => (
+                    <button
+                      key={slot.start}
+                      type="button"
+                      aria-pressed={slot.start === form.start}
+                      onClick={() => update({ start: slot.start })}
+                      className={chip(
+                        slot.start === form.start,
+                        "justify-center",
+                      )}
+                    >
+                      {formatSalonTime(slot.start)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          )}
           <label className={FIELD}>
             Customer name
             <input
@@ -372,5 +412,143 @@ function BookingSummary(props: SummaryProps) {
         </span>
       </div>
     </aside>
+  );
+}
+
+interface ServicePickerProps {
+  readonly services: readonly CatalogService[];
+  readonly loading: boolean;
+  readonly selected: CatalogService | undefined;
+  readonly onSelect: (id: string) => void;
+}
+
+/** Search and pick one service; once picked it shows as a card. */
+function ServicePicker(props: ServicePickerProps) {
+  const { services, loading, selected, onSelect } = props;
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(!selected);
+
+  if (selected && !open)
+    return (
+      <div className="grid gap-2">
+        <span className={LEGEND}>Service</span>
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-dark bg-blush/40 p-3">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-dark text-white"
+          >
+            <Icon name="scissors" size={18} />
+          </span>
+          <span className="grid min-w-0 flex-1">
+            <span className="truncate font-semibold">{selected.name}</span>
+            <span className="truncate text-sm text-ink-soft">
+              {[
+                selected.category,
+                `${selected.durationMinutes} min`,
+                formatPrice(selected.price, "en"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-rose-dark hover:bg-blush"
+            onClick={() => setOpen(true)}
+          >
+            Change
+          </button>
+        </div>
+      </div>
+    );
+
+  const term = search.trim().toLowerCase();
+  const shown = services.filter(
+    (s) =>
+      !term ||
+      s.name.toLowerCase().includes(term) ||
+      (s.category ?? "").toLowerCase().includes(term),
+  );
+  const groups = [...new Set(shown.map((s) => s.category ?? "Other"))];
+
+  return (
+    <fieldset className="grid gap-2">
+      <legend className={LEGEND}>Service</legend>
+      <label className="relative block">
+        <span className="sr-only">Search services</span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-ink-soft"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </span>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search services"
+          className={`${INPUT} ps-9`}
+        />
+      </label>
+      <div className="max-h-80 overflow-y-auto rounded-2xl border-2 border-sand p-2 [scrollbar-width:thin]">
+        {loading && (
+          <p className="p-3 text-sm text-ink-soft">Loading services…</p>
+        )}
+        {!loading && shown.length === 0 && (
+          <p className="p-3 text-sm text-ink-soft">No service matches.</p>
+        )}
+        {groups.map((group) => (
+          <div key={group} className="mb-2 last:mb-0">
+            <p className="sticky top-0 z-10 bg-white px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-ink-soft uppercase">
+              {group}
+            </p>
+            <div className="grid gap-1 sm:grid-cols-2">
+              {shown
+                .filter((s) => (s.category ?? "Other") === group)
+                .map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={s.id === selected?.id}
+                    onClick={() => {
+                      onSelect(s.id);
+                      setSearch("");
+                      setOpen(false);
+                    }}
+                    className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-start transition ${
+                      s.id === selected?.id
+                        ? "bg-rose-dark text-white"
+                        : "hover:bg-blush"
+                    }`}
+                  >
+                    <span className="grid min-w-0">
+                      <span className="truncate text-sm font-semibold">
+                        {s.name}
+                      </span>
+                      <span className="text-xs opacity-75">
+                        {s.durationMinutes} min
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold">
+                      {formatPrice(s.price, "en")}
+                    </span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </fieldset>
   );
 }
