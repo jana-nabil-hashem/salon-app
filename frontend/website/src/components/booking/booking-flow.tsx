@@ -188,6 +188,51 @@ function Steps({
           />
         </>
       )}
+      {(step === 2 || step === 3) && (
+        <section
+          aria-labelledby="chosen-services"
+          className="animate-rise mt-8 rounded-2xl border-2 border-blush bg-white p-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="chosen-services" className="font-semibold">
+              {t("yourServices")}
+            </h2>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              className="min-h-11 rounded-full px-3 text-sm font-semibold text-rose-dark hover:bg-blush"
+            >
+              {t("change")}
+            </button>
+          </div>
+          <ul className="mt-1 divide-y divide-sand">
+            {chosen.map((service) => (
+              <li
+                key={service.id}
+                className="flex items-baseline justify-between gap-3 py-2"
+              >
+                <span className="min-w-0">
+                  <bdi className="font-semibold">{service.name}</bdi>
+                  <span className="block text-sm text-ink-soft">
+                    {tServices("minutes", {
+                      count: service.durationMinutes,
+                    })}
+                  </span>
+                </span>
+                <span className="shrink-0 font-display text-lg text-rose-dark">
+                  {formatPrice(service.price, locale)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {staff && step === 3 && (
+            <p className="mt-1 border-t border-sand pt-2 text-sm">
+              <span className="text-ink-soft">{t("stylist")}: </span>
+              <bdi className="font-semibold">{staff.name}</bdi>
+            </p>
+          )}
+        </section>
+      )}
       {step === 2 && (
         <StaffStep
           apiUrl={apiUrl}
