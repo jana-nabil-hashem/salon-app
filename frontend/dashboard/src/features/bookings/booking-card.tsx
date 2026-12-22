@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askConfirm, type ConfirmOptions } from "@/components/ui/confirm";
 import { CARD, ErrorNote, OUTLINE, PRIMARY, QUIET } from "@/components/ui/kit";
 import { Badge } from "@/components/ui/list-kit";
 import { formatDateTime, formatSalonTime } from "@/lib/format";
@@ -64,11 +65,11 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
   const started = Date.parse(booking.start) <= Date.now();
   const busy = change.isPending || resend.isPending;
 
-  const apply = (
+  const apply = async (
     next: "cancelled" | "completed" | "no_show",
-    question: string,
+    question: ConfirmOptions,
   ) => {
-    if (window.confirm(question))
+    if (await askConfirm(question))
       change.mutate({ id: booking._id, status: next });
   };
 
@@ -115,7 +116,10 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
                 className={PRIMARY}
                 disabled={busy}
                 onClick={() =>
-                  apply("completed", "Mark this booking as completed?")
+                  apply("completed", {
+                    title: "Mark this booking as completed?",
+                    confirmLabel: "Completed",
+                  })
                 }
               >
                 Completed
@@ -125,10 +129,12 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
                 className={OUTLINE}
                 disabled={busy}
                 onClick={() =>
-                  apply(
-                    "no_show",
-                    "Mark the customer as a no-show? She gets an email with a link to book again.",
-                  )
+                  apply("no_show", {
+                    title: "Mark the customer as a no-show?",
+                    message: "She gets an email with a link to book again.",
+                    confirmLabel: "No-show",
+                    danger: true,
+                  })
                 }
               >
                 No-show
@@ -149,10 +155,13 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
             className={OUTLINE}
             disabled={busy}
             onClick={() =>
-              apply(
-                "cancelled",
-                "Cancel this booking and free the time?\n\nThe customer is NOT emailed. Contact them yourself.",
-              )
+              apply("cancelled", {
+                title: "Cancel this booking and free the time?",
+                message: "The customer is NOT emailed. Contact them yourself.",
+                confirmLabel: "Cancel booking",
+                cancelLabel: "Keep booking",
+                danger: true,
+              })
             }
           >
             Cancel booking

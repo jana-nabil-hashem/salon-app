@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askConfirm } from "@/components/ui/confirm";
 import { CARD, ErrorNote, INPUT, OUTLINE, PRIMARY } from "@/components/ui/kit";
 import { imageUrl, type Media, useDeleteMedia, useSaveAlt } from "./media-api";
 
@@ -62,10 +63,13 @@ export function MediaDetail({ media, onDeleted }: MediaDetailProps) {
           type="button"
           className={OUTLINE}
           disabled={remove.isPending}
-          onClick={() => {
-            if (window.confirm("Delete this image permanently?")) {
-              remove.mutate(media._id, { onSuccess: onDeleted });
-            }
+          onClick={async () => {
+            const ok = await askConfirm({
+              title: "Delete this image permanently?",
+              confirmLabel: "Delete image",
+              danger: true,
+            });
+            if (ok) remove.mutate(media._id, { onSuccess: onDeleted });
           }}
         >
           Delete image

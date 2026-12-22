@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useBlocker } from "react-router";
 import { ErrorNote, OUTLINE, PRIMARY } from "@/components/ui/kit";
+import { askConfirm } from "./confirm";
 
 interface SaveBarProps {
   readonly dirty: boolean;
@@ -31,8 +32,13 @@ export function SaveBar(props: SaveBarProps) {
 
   useEffect(() => {
     if (blocker.state !== "blocked") return;
-    if (window.confirm("Leave without saving your changes?")) blocker.proceed();
-    else blocker.reset();
+    askConfirm({
+      title: "Leave without saving your changes?",
+      message: "What you changed on this page will be lost.",
+      confirmLabel: "Leave",
+      cancelLabel: "Stay",
+      danger: true,
+    }).then((leave) => (leave ? blocker.proceed() : blocker.reset()));
   }, [blocker]);
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useFormikContext } from "formik";
 import { useRef, useState } from "react";
+import { askConfirm } from "@/components/ui/confirm";
 import { CARD, INPUT, OUTLINE, QUIET } from "@/components/ui/kit";
 import {
   newSection,
@@ -107,10 +108,13 @@ export function SectionList() {
                 <button
                   type="button"
                   className={`${QUIET} justify-self-end`}
-                  onClick={() => {
-                    if (window.confirm(`Remove the "${name}" section?`)) {
-                      change(keyed.filter((item) => item.key !== key));
-                    }
+                  onClick={async () => {
+                    const ok = await askConfirm({
+                      title: `Remove the "${name}" section?`,
+                      confirmLabel: "Remove section",
+                      danger: true,
+                    });
+                    if (ok) change(keyed.filter((item) => item.key !== key));
                   }}
                 >
                   Remove section

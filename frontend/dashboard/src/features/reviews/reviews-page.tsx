@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
+import { askConfirm } from "@/components/ui/confirm";
 import {
   CARD,
   ErrorNote,
@@ -100,9 +101,13 @@ function ReviewCard({ review }: { readonly review: Review }) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            if (window.confirm("Delete this review for good?"))
-              remove.mutate(review._id);
+          onClick={async () => {
+            const ok = await askConfirm({
+              title: "Delete this review for good?",
+              confirmLabel: "Delete review",
+              danger: true,
+            });
+            if (ok) remove.mutate(review._id);
           }}
           className="min-h-10 rounded-full px-4 text-sm text-rose-deep hover:bg-blush"
         >
