@@ -8,6 +8,8 @@ export interface Service {
   /** The usual price while on offer, otherwise null. */
   readonly originalPrice: number | null;
   readonly category: string | null;
+  /** A short text that says what the service is, or null. */
+  readonly description: string | null;
 }
 
 /** A stylist's average stars from published reviews. */

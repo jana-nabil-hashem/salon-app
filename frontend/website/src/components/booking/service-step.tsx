@@ -25,6 +25,15 @@ export function ServiceStep(props: ServiceStepProps) {
   const t = useTranslations();
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState("");
+  // Services whose details are open; several can be open to compare them.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleDetails = (id: string) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const chosen = new Set(props.selected.map((s) => s.id));
 
   const categories = [
@@ -65,45 +74,90 @@ export function ServiceStep(props: ServiceStepProps) {
   const row = (service: Service) => {
     const added = chosen.has(service.id);
     const full = !added && props.selected.length >= MAX_SERVICES;
+    const open = opened.has(service.id);
+    const detailsId = `service-details-${service.id}`;
+    const summary = (
+      <>
+        <span className="block font-semibold">
+          <bdi>{service.name}</bdi>
+        </span>
+        <span className="block text-sm text-ink-soft">
+          {t("services.minutes", { count: service.durationMinutes })}
+        </span>
+        <PriceTag
+          price={service.price}
+          originalPrice={service.originalPrice}
+          className="font-display mt-1 text-lg text-rose-dark"
+        />
+      </>
+    );
     return (
       <div
         key={service.id}
         className={cn(
-          "flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition duration-200 ease-out",
+          "self-start rounded-2xl border-2 p-4 transition duration-200 ease-out",
           added ? "border-rose-dark bg-blush" : "border-transparent bg-sand",
         )}
       >
-        <span className="min-w-0">
-          <span className="block font-semibold">
-            <bdi>{service.name}</bdi>
-          </span>
-          <span className="block text-sm text-ink-soft">
-            {t("services.minutes", { count: service.durationMinutes })}
-          </span>
-          <PriceTag
-            price={service.price}
-            originalPrice={service.originalPrice}
-            className="font-display mt-1 text-lg text-rose-dark"
-          />
-        </span>
-        <button
-          type="button"
-          aria-pressed={added}
-          disabled={full}
-          onClick={() => props.onToggle(service)}
-          aria-label={`${added ? t("booking.remove") : t("booking.add")}: ${service.name}`}
-          className={cn(
-            "flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
-            added
-              ? "bg-rose-dark text-white"
-              : "border-2 border-rose-dark bg-white text-rose-dark hover:bg-blush",
+        <div className="flex items-center justify-between gap-3">
+          {service.description ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={detailsId}
+              onClick={() => toggleDetails(service.id)}
+              className="group min-w-0 flex-1 cursor-pointer rounded-xl text-start"
+            >
+              {summary}
+              <span className="mt-2 flex w-fit items-center gap-1 text-sm font-semibold text-rose-dark underline-offset-4 group-hover:underline">
+                {t("booking.details")}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className={cn(
+                    "size-4 transition-transform duration-200",
+                    open && "rotate-180",
+                  )}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </button>
+          ) : (
+            <span className="min-w-0 flex-1">{summary}</span>
           )}
-        >
-          <span aria-hidden="true" className="text-lg leading-none">
-            {added ? "✓" : "+"}
-          </span>
-          {added ? t("booking.added") : t("booking.add")}
-        </button>
+          <button
+            type="button"
+            aria-pressed={added}
+            disabled={full}
+            onClick={() => props.onToggle(service)}
+            aria-label={`${added ? t("booking.remove") : t("booking.add")}: ${service.name}`}
+            className={cn(
+              "flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
+              added
+                ? "bg-rose-dark text-white"
+                : "border-2 border-rose-dark bg-white text-rose-dark hover:bg-blush",
+            )}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">
+              {added ? "✓" : "+"}
+            </span>
+            {added ? t("booking.added") : t("booking.add")}
+          </button>
+        </div>
+        {service.description && open && (
+          <p
+            id={detailsId}
+            className="mt-3 border-t border-ink/10 pt-3 text-sm leading-relaxed text-ink-soft"
+          >
+            <bdi>{service.description}</bdi>
+          </p>
+        )}
       </div>
     );
   };

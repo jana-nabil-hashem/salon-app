@@ -12,6 +12,7 @@ export const catalogResponseSchema = z.object({
         price: z.number(),
         originalPrice: z.number().nullable().default(null),
         category: z.string().nullable(),
+        description: z.string().nullable().default(null),
       }),
     ),
     team: z.array(
