@@ -23,6 +23,8 @@ export function StaffStep(props: StaffStepProps) {
   const query = useQuery({
     queryKey: ["staff", props.serviceIds.join(","), locale],
     queryFn: () => fetchStaff(props.apiUrl, props.serviceIds, locale),
+    // Usually loaded already, while the services were being chosen.
+    staleTime: 60_000,
   });
 
   return (

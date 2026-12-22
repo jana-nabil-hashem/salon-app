@@ -9,13 +9,16 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { cn } from "@/lib/utils";
+import { fetchSlots, fetchStaff } from "@/services/booking-api";
 import {
+  BOOKING_WINDOW_DAYS,
   formatDate,
   formatPrice,
   formatTime,
   type Locale,
   SALON_TIME_ZONE,
   type Service,
+  upcomingSalonDays,
 } from "@/shared";
 import {
   type BookingStep,
@@ -74,6 +77,40 @@ function Steps({
   const chosen = state.services;
   const serviceIds = chosen.map((s) => s.id);
   const queryClient = useQueryClient();
+  const idsKey = serviceIds.join(",");
+
+  // Load the next step while the customer is still on this one, so the
+  // stylists and free times are ready when she presses Continue.
+  useEffect(() => {
+    if (!idsKey) return;
+    const timer = setTimeout(() => {
+      queryClient.prefetchQuery({
+        queryKey: ["staff", idsKey, locale],
+        queryFn: () => fetchStaff(apiUrl, idsKey.split(","), locale),
+        staleTime: 60_000,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [idsKey, locale, apiUrl, queryClient]);
+  const staffId = staff?.id;
+  useEffect(() => {
+    if (!idsKey || !staffId) return;
+    const days = date
+      ? [date]
+      : upcomingSalonDays(BOOKING_WINDOW_DAYS).slice(0, 3);
+    for (const day of days) {
+      queryClient.prefetchQuery({
+        queryKey: ["slots", idsKey, staffId, day],
+        queryFn: () =>
+          fetchSlots(apiUrl, {
+            serviceIds: idsKey.split(","),
+            staffId,
+            date: day,
+          }),
+        staleTime: 30_000,
+      });
+    }
+  }, [idsKey, staffId, date, apiUrl, queryClient]);
   const top = useRef<HTMLDivElement>(null);
   const shownStep = useRef(step);
 

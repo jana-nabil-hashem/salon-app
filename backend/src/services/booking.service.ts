@@ -11,7 +11,10 @@ import {
   insertBooking,
   insertBookings,
 } from "../repositories/booking.repository";
-import { findServiceStaff } from "../repositories/catalog.repository";
+import {
+  findServiceStaff,
+  findServiceStaffIds,
+} from "../repositories/catalog.repository";
 import type {
   BookingConfirmation,
   GroupConfirmation,
@@ -58,8 +61,8 @@ export function createBookingService(env: Env, mailer: Mailer | null) {
   ): Promise<ServiceStaff> => findServiceStaff(serviceIds, locale);
 
   /** Ids of the active stylists who offer every one of the services. */
-  const serviceStaffIds = async (serviceIds: readonly string[]) =>
-    (await findServiceStaff(serviceIds, "en")).map((member) => member.id);
+  const serviceStaffIds = (serviceIds: readonly string[]) =>
+    findServiceStaffIds(serviceIds);
 
   /** Free starts; with "any", the times when at least one stylist is free. */
   const freeStarts = async (query: SlotQuery): Promise<number[]> => {
