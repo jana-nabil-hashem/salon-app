@@ -12,7 +12,7 @@ import {
   QUIET,
 } from "@/components/ui/kit";
 import { useSession } from "@/features/auth/use-session";
-import { formatDay, formatSalonTime } from "@/lib/format";
+import { formatDay, formatSalonTime, salonToday, shiftDay } from "@/lib/format";
 import {
   BOOKING_WINDOW_DAYS,
   formatPrice,
@@ -185,32 +185,11 @@ export function NewBookingPage() {
           {staffId && (
             <fieldset className="animate-rise grid gap-2">
               <legend className={LEGEND}>Day</legend>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-                {days.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={value === day}
-                    aria-label={formatDay(value, "dddd D MMMM")}
-                    onClick={() => update({ day: value, start: "" })}
-                    className={`flex min-w-16 shrink-0 flex-col items-center rounded-2xl border-2 px-3 py-2 transition ${
-                      value === day
-                        ? "border-rose-dark bg-rose-dark text-white"
-                        : "border-sand bg-white hover:border-rose-dark/40 hover:bg-blush"
-                    }`}
-                  >
-                    <span className="text-xs font-semibold uppercase opacity-80">
-                      {formatDay(value, "ddd")}
-                    </span>
-                    <span className="text-lg font-semibold">
-                      {formatDay(value, "D")}
-                    </span>
-                    <span className="text-xs opacity-80">
-                      {formatDay(value, "MMM")}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <DatePicker
+                days={days}
+                value={day}
+                onChange={(value) => update({ day: value, start: "" })}
+              />
             </fieldset>
           )}
           {staffId && day && (
@@ -550,5 +529,101 @@ function ServicePicker(props: ServicePickerProps) {
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+interface DatePickerProps {
+  /** The days that can be booked, "YYYY-MM-DD", in order. */
+  readonly days: readonly string[];
+  readonly value: string;
+  readonly onChange: (day: string) => void;
+}
+
+/** A month calendar; only the days that can be booked can be picked. */
+function DatePicker({ days, value, onChange }: DatePickerProps) {
+  const first = days[0] ?? salonToday();
+  const last = days.at(-1) ?? first;
+  const [month, setMonth] = useState(
+    () => `${(value || first).slice(0, 7)}-01`,
+  );
+  const open = new Set(days);
+  const today = salonToday();
+
+  // Monday-first grid: the 1st starts in its weekday column.
+  const blanks = (Number(formatDay(month, "d")) + 6) % 7;
+  const length = Number(
+    formatDay(shiftDay(shiftDay(month, 1, "month"), -1, "day"), "D"),
+  );
+  const cells = Array.from({ length }, (_, i) => shiftDay(month, i, "day"));
+  const canBack = month > first;
+  const canNext = shiftDay(month, 1, "month") <= last;
+
+  const arrow = (side: "left" | "right", enabled: boolean, label: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={!enabled}
+      onClick={() =>
+        setMonth(shiftDay(month, side === "left" ? -1 : 1, "month"))
+      }
+      className="flex size-10 items-center justify-center rounded-full text-rose-dark transition hover:bg-blush disabled:invisible"
+    >
+      <Icon name={side} size={18} />
+    </button>
+  );
+
+  return (
+    <div className="max-w-sm rounded-2xl border-2 border-sand p-3">
+      <div className="mb-2 flex items-center justify-between">
+        {arrow("left", canBack, "Previous month")}
+        <p className="font-semibold" aria-live="polite">
+          {formatDay(month, "MMMM YYYY")}
+        </p>
+        {arrow("right", canNext, "Next month")}
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {WEEKDAYS.map((name) => (
+          <span
+            key={name}
+            aria-hidden="true"
+            className="pb-1 text-xs font-semibold text-ink-soft uppercase"
+          >
+            {name}
+          </span>
+        ))}
+        {cells.map((cell, index) => {
+          const bookable = open.has(cell);
+          const chosen = cell === value;
+          return (
+            <button
+              key={cell}
+              type="button"
+              disabled={!bookable}
+              aria-pressed={chosen}
+              aria-label={formatDay(cell, "dddd D MMMM")}
+              onClick={() => onChange(cell)}
+              style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
+              className={`relative mx-auto flex size-10 items-center justify-center rounded-full text-sm font-semibold transition ${
+                chosen
+                  ? "bg-rose-dark text-white"
+                  : bookable
+                    ? "hover:bg-blush"
+                    : "cursor-not-allowed text-ink-soft/40"
+              }`}
+            >
+              {formatDay(cell, "D")}
+              {cell === today && !chosen && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1 size-1 rounded-full bg-rose-dark"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
