@@ -139,7 +139,8 @@ export function ServiceStep(props: ServiceStepProps) {
                   category={key === OTHER ? "" : key}
                   className={cn(
                     "size-7",
-                    tab === key && "bg-white/20 text-white",
+                    tab === key &&
+                      "bg-none bg-white/20 text-white ring-white/30",
                   )}
                 />
               )}
