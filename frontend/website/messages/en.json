@@ -84,7 +84,6 @@
     "add": "Add",
     "added": "Added",
     "remove": "Remove",
-    "details": "Details",
     "addHint": "Tap + to add a service. You can add up to {max} and they are done one after another.",
     "continue": "Continue",
     "back": "Back",
