@@ -46,6 +46,120 @@ const chip = (on: boolean, extra = "") =>
   }`;
 
 type CatalogService = z.infer<typeof catalogSchema>["services"][number];
+
+type Field = keyof typeof EMPTY;
+// Letters in any language, spaces, apostrophes, dots and dashes.
+const NAME = /^[\p{L}\p{M}' .-]+$/u;
+const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+const digitCount = (value: string) => value.replace(/\D/g, "").length;
+
+/** What is wrong with each field, in the order they appear. */
+function problems(form: typeof EMPTY): Partial<Record<Field, string>> {
+  const name = form.name.trim();
+  const phone = form.phone.trim();
+  const email = form.email.trim();
+  const found: Partial<Record<Field, string>> = {};
+  if (!form.serviceId) found.serviceId = "Pick a service.";
+  else if (!form.staffId) found.staffId = "Pick who does the service.";
+  else if (!form.day) found.day = "Pick a day.";
+  else if (!form.start) found.start = "Pick a free time.";
+  if (!name) found.name = "Enter the customer's name.";
+  else if (name.length < 2) found.name = "The name needs at least 2 letters.";
+  else if (name.length > 80) found.name = "The name can have up to 80 letters.";
+  else if (!NAME.test(name))
+    found.name = "Use letters only, without numbers or symbols.";
+  if (!phone) found.phone = "Enter a phone number.";
+  else if (!/^\+?[0-9 ()-]+$/.test(phone))
+    found.phone = "Use numbers only, with + at the start for abroad.";
+  else if (digitCount(phone) < 7 || digitCount(phone) > 15)
+    found.phone = "A phone number has 7 to 15 digits, like 70 123 456.";
+  if (!email) found.email = "Enter an email address.";
+  else if (!EMAIL.test(email) || email.length > 254)
+    found.email = "Enter a full email address, like name@gmail.com.";
+  return found;
+}
+
+/** Keeps digits (Arabic ones turned into 0-9), +, spaces, brackets and dashes. */
+const cleanPhone = (value: string) =>
+  value
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (d) =>
+      String(d.charCodeAt(0) & 0xf),
+    )
+    .replace(/[^0-9+ ()-]/g, "");
+
+function Star() {
+  return (
+    <span aria-hidden="true" className="ms-0.5 text-rose-dark">
+      *
+    </span>
+  );
+}
+
+function FieldError({
+  id,
+  message,
+}: {
+  readonly id: string;
+  readonly message?: string;
+}) {
+  if (!message) return null;
+  return (
+    <p
+      id={id}
+      className="animate-rise flex items-center gap-1.5 text-sm font-semibold text-red-700"
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-red-700 text-[0.65rem] text-white"
+      >
+        !
+      </span>
+      {message}
+    </p>
+  );
+}
+
+interface TextFieldProps {
+  readonly field: "name" | "phone" | "email";
+  readonly label: string;
+  readonly value: string;
+  readonly error: string | undefined;
+  readonly type?: "text" | "tel" | "email";
+  readonly placeholder?: string;
+  readonly ltr?: boolean;
+  readonly onChange: (value: string) => void;
+  readonly onBlur: () => void;
+}
+
+function TextField(props: TextFieldProps) {
+  const errorId = `error-${props.field}`;
+  return (
+    <label className={FIELD}>
+      <span>
+        {props.label}
+        <Star />
+      </span>
+      <input
+        id={`field-${props.field}`}
+        type={props.type ?? "text"}
+        dir={props.ltr ? "ltr" : undefined}
+        inputMode={props.type === "tel" ? "tel" : undefined}
+        autoComplete="off"
+        aria-required="true"
+        aria-invalid={props.error ? true : undefined}
+        aria-describedby={props.error ? errorId : undefined}
+        placeholder={props.placeholder}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        onBlur={props.onBlur}
+        className={`${INPUT} font-normal placeholder:text-ink-soft/60 ${
+          props.error ? "border-red-700!" : ""
+        }`}
+      />
+      <FieldError id={errorId} message={props.error} />
+    </label>
+  );
+}
 const EMPTY = {
   serviceId: "",
   staffId: "",
@@ -116,6 +230,13 @@ export function NewBookingPage() {
     if (match) setForm((current) => ({ ...current, start: match.start }));
   }, [slots.data, form.start, wantedTime]);
   const loadError = services.error ?? staff.error ?? slots.error;
+  const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set());
+  const [submitted, setSubmitted] = useState(false);
+  const errors = problems(form);
+  // A message shows once the field was left, or after pressing Create.
+  const shown = (field: Field) =>
+    submitted || touched.has(field) ? errors[field] : undefined;
+  const touch = (field: Field) => setTouched((now) => new Set(now).add(field));
   const service = services.data?.services.find((s) => s.id === serviceId);
   const member = staff.data?.find((m) => m.id === staffId);
 
@@ -128,10 +249,27 @@ export function NewBookingPage() {
       </PageTitle>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form
-          className={`${CARD} grid gap-4`}
+          className={`${CARD} grid gap-5`}
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            const { day: _day, ...booking } = form;
+            setSubmitted(true);
+            const first = Object.keys(errors)[0];
+            if (first) {
+              const target =
+                document.getElementById(`field-${first}`) ??
+                document.getElementById(`error-${first}`);
+              target?.scrollIntoView({ block: "center" });
+              target?.focus();
+              return;
+            }
+            const { day: _day, ...rest } = form;
+            const booking = {
+              ...rest,
+              name: rest.name.trim(),
+              phone: rest.phone.trim(),
+              email: rest.email.trim(),
+            };
             create.mutate(booking, {
               onSuccess: () =>
                 navigate(
@@ -140,15 +278,22 @@ export function NewBookingPage() {
             });
           }}
         >
+          <p className="-mb-2 text-sm text-ink-soft">
+            Fields marked <Star /> are required.
+          </p>
           <ServicePicker
             services={services.data?.services ?? []}
             loading={services.isPending}
             selected={service}
             onSelect={(id) => update({ serviceId: id, staffId: "", start: "" })}
           />
+          <FieldError id="error-serviceId" message={shown("serviceId")} />
           {serviceId && (
             <fieldset className="animate-rise grid gap-2">
-              <legend className={LEGEND}>Team member</legend>
+              <legend className={LEGEND}>
+                Team member
+                <Star />
+              </legend>
               {staff.isPending ? (
                 <p className="text-sm text-ink-soft">Loading the team…</p>
               ) : staff.data?.length === 0 ? (
@@ -180,21 +325,29 @@ export function NewBookingPage() {
                   ))}
                 </div>
               )}
+              <FieldError id="error-staffId" message={shown("staffId")} />
             </fieldset>
           )}
           {staffId && (
             <fieldset className="animate-rise grid gap-2">
-              <legend className={LEGEND}>Day</legend>
+              <legend className={LEGEND}>
+                Day
+                <Star />
+              </legend>
               <DatePicker
                 days={days}
                 value={day}
                 onChange={(value) => update({ day: value, start: "" })}
               />
+              <FieldError id="error-day" message={shown("day")} />
             </fieldset>
           )}
           {staffId && day && (
             <fieldset className="animate-rise grid gap-2">
-              <legend className={LEGEND}>Free time</legend>
+              <legend className={LEGEND}>
+                Free time
+                <Star />
+              </legend>
               {slots.isPending ? (
                 <p className="text-sm text-ink-soft">Finding free times…</p>
               ) : slots.data?.length === 0 ? (
@@ -219,45 +372,41 @@ export function NewBookingPage() {
                   ))}
                 </div>
               )}
+              <FieldError id="error-start" message={shown("start")} />
             </fieldset>
           )}
-          <label className={FIELD}>
-            Customer name
-            <input
-              required
-              minLength={2}
-              maxLength={80}
-              className={INPUT}
-              value={form.name}
-              onChange={(e) => update({ name: e.target.value })}
+          <TextField
+            field="name"
+            label="Customer name"
+            placeholder="First and last name"
+            value={form.name}
+            error={shown("name")}
+            onChange={(value) => update({ name: value })}
+            onBlur={() => touch("name")}
+          />
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <TextField
+              field="phone"
+              label="Phone"
+              type="tel"
+              ltr
+              placeholder="70 123 456"
+              value={form.phone}
+              error={shown("phone")}
+              onChange={(value) => update({ phone: cleanPhone(value) })}
+              onBlur={() => touch("phone")}
             />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className={FIELD}>
-              Phone
-              <input
-                required
-                type="tel"
-                dir="ltr"
-                minLength={6}
-                maxLength={20}
-                className={INPUT}
-                value={form.phone}
-                onChange={(e) => update({ phone: e.target.value })}
-              />
-            </label>
-            <label className={FIELD}>
-              Email
-              <input
-                required
-                type="email"
-                dir="ltr"
-                maxLength={254}
-                className={INPUT}
-                value={form.email}
-                onChange={(e) => update({ email: e.target.value })}
-              />
-            </label>
+            <TextField
+              field="email"
+              label="Email"
+              type="email"
+              ltr
+              placeholder="name@gmail.com"
+              value={form.email}
+              error={shown("email")}
+              onChange={(value) => update({ email: value.replace(/\s/g, "") })}
+              onBlur={() => touch("email")}
+            />
           </div>
           <p className="text-sm text-ink-soft">
             The confirmation email is sent to this address and to the salon
@@ -266,11 +415,7 @@ export function NewBookingPage() {
           {(create.isError || loadError) && (
             <ErrorNote error={create.error ?? loadError} />
           )}
-          <button
-            type="submit"
-            className={PRIMARY}
-            disabled={create.isPending || !form.start}
-          >
+          <button type="submit" className={PRIMARY} disabled={create.isPending}>
             {create.isPending ? "Booking…" : "Create booking"}
           </button>
         </form>
@@ -410,7 +555,10 @@ function ServicePicker(props: ServicePickerProps) {
   if (selected && !open)
     return (
       <div className="grid gap-2">
-        <span className={LEGEND}>Service</span>
+        <span className={LEGEND}>
+          Service
+          <Star />
+        </span>
         <div className="flex items-center gap-3 rounded-2xl border-2 border-rose-dark bg-blush/40 p-3">
           <span
             aria-hidden="true"
@@ -452,7 +600,10 @@ function ServicePicker(props: ServicePickerProps) {
 
   return (
     <fieldset className="grid gap-2">
-      <legend className={LEGEND}>Service</legend>
+      <legend className={LEGEND}>
+        Service
+        <Star />
+      </legend>
       <label className="relative block">
         <span className="sr-only">Search services</span>
         <span
