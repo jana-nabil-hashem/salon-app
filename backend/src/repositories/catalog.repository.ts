@@ -51,6 +51,20 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
   };
 }
 
+/** Ids of the visible stylists who offer every one of the services. */
+export async function findServiceStaffIds(
+  serviceIds: readonly string[],
+): Promise<string[]> {
+  const rows = await StaffMemberModel.find({
+    ...VISIBLE,
+    services: { $all: [...serviceIds] },
+  })
+    .sort(SORT)
+    .select("_id")
+    .lean();
+  return rows.map((row) => String(row._id));
+}
+
 /** Returns the visible stylists who offer every one of the services. */
 export async function findServiceStaff(
   serviceIds: string | readonly string[],
