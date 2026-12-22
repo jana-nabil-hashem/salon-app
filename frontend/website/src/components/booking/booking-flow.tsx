@@ -293,6 +293,9 @@ function Steps({
                     {t("servicesCount", { count: chosen.length })} ·{" "}
                     {formatPrice(total, locale)}
                   </span>
+                  <span className="block truncate text-rose-dark">
+                    <bdi>{names}</bdi>
+                  </span>
                   <span className="block truncate text-ink-soft">
                     {tServices("minutes", { count: minutes })}
                     {staff && step > 2 && (
