@@ -32,7 +32,7 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
   const [services, team, ratings] = await Promise.all([
     ServiceModel.find(VISIBLE)
       .sort(SORT)
-      .select("name category durationMinutes price salePrice")
+      .select("name category description durationMinutes price salePrice")
       .lean(),
     StaffMemberModel.find(VISIBLE).sort(SORT).select("name role").lean(),
     staffRatings(),
@@ -45,6 +45,7 @@ export async function readCatalog(locale: Locale): Promise<Catalog> {
       durationMinutes: service.durationMinutes,
       ...servicePrice(service),
       category: localize(service.category, locale) || null,
+      description: localize(service.description, locale) || null,
     })),
     team: team.map((member) => toStaff(member, locale, ratings)),
   };
