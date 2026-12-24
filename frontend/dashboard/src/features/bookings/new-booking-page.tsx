@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { Icon, type IconName } from "@/components/ui/icons";
 import {
   CARD,
@@ -546,11 +547,15 @@ interface ServicePickerProps {
   readonly onSelect: (id: string) => void;
 }
 
+// The "All" category tab; not a real category name.
+const ALL = "\u0000all";
+
 /** Search and pick one service; once picked it shows as a card. */
 function ServicePicker(props: ServicePickerProps) {
   const { services, loading, selected, onSelect } = props;
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(!selected);
+  const [tab, setTab] = useState(ALL);
 
   if (selected && !open)
     return (
@@ -590,33 +595,41 @@ function ServicePicker(props: ServicePickerProps) {
     );
 
   const term = search.trim().toLowerCase();
-  const shown = services.filter(
+  const categories = [...new Set(services.map((s) => s.category ?? "Other"))];
+  const matches = services.filter(
     (s) =>
       !term ||
       s.name.toLowerCase().includes(term) ||
       (s.category ?? "").toLowerCase().includes(term),
   );
+  const shown = matches.filter(
+    (s) => tab === ALL || (s.category ?? "Other") === tab,
+  );
   const groups = [...new Set(shown.map((s) => s.category ?? "Other"))];
+  const count = (category: string) =>
+    matches.filter(
+      (s) => category === ALL || (s.category ?? "Other") === category,
+    ).length;
 
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className="grid gap-3">
       <legend className={LEGEND}>
         Service
         <Star />
       </legend>
-      <label className="relative block">
+      <label className="group relative block">
         <span className="sr-only">Search services</span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-ink-soft"
+          className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-rose-dark"
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="size-4"
+            className="size-[18px]"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinecap="round"
           >
             <circle cx="11" cy="11" r="7" />
@@ -627,23 +640,55 @@ function ServicePicker(props: ServicePickerProps) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search services"
-          className={`${INPUT} ps-9`}
+          placeholder="Search a service or category…"
+          className="min-h-12 w-full rounded-full border-2 border-transparent bg-cream ps-11 pe-4 text-sm shadow-inner transition placeholder:text-ink-soft/70 focus:border-rose-dark focus:bg-white focus:outline-none"
         />
       </label>
-      <div className="max-h-80 overflow-y-auto rounded-2xl border-2 border-sand p-2 [scrollbar-width:thin]">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {[ALL, ...categories].map((category) => {
+          const on = tab === category;
+          const n = count(category);
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={on}
+              disabled={n === 0}
+              onClick={() => setTab(category)}
+              className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition disabled:opacity-40 ${
+                on ? "bg-rose-dark text-white" : "bg-sand hover:bg-blush"
+              }`}
+            >
+              {category === ALL ? "All" : category}
+              <span
+                className={`rounded-full px-1.5 text-xs ${
+                  on ? "bg-white/20" : "bg-white text-ink-soft"
+                }`}
+              >
+                {n}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="max-h-96 overflow-y-auto rounded-2xl bg-cream/60 p-3 [scrollbar-width:thin]">
         {loading && (
           <p className="p-3 text-sm text-ink-soft">Loading services…</p>
         )}
         {!loading && shown.length === 0 && (
-          <p className="p-3 text-sm text-ink-soft">No service matches.</p>
+          <p className="p-6 text-center text-sm text-ink-soft">
+            No service matches “{search.trim()}”.
+          </p>
         )}
         {groups.map((group) => (
-          <div key={group} className="mb-2 last:mb-0">
-            <p className="sticky top-0 z-10 bg-white px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-ink-soft uppercase">
-              {group}
-            </p>
-            <div className="grid gap-1 sm:grid-cols-2">
+          <div key={group} className="mb-4 last:mb-0">
+            {tab === ALL && (
+              <p className="mb-2 flex items-center gap-2 px-1 text-xs font-semibold tracking-wide text-ink-soft uppercase">
+                {group}
+                <span className="h-px flex-1 bg-sand" />
+              </p>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2">
               {shown
                 .filter((s) => (s.category ?? "Other") === group)
                 .map((s) => (
@@ -656,21 +701,22 @@ function ServicePicker(props: ServicePickerProps) {
                       setSearch("");
                       setOpen(false);
                     }}
-                    className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-start transition ${
+                    className={`group/card flex items-center gap-3 rounded-2xl border-2 p-3 text-start transition ${
                       s.id === selected?.id
-                        ? "bg-rose-dark text-white"
-                        : "hover:bg-blush"
+                        ? "border-rose-dark bg-blush"
+                        : "border-transparent bg-white shadow-sm hover:-translate-y-0.5 hover:border-blush hover:shadow-md"
                     }`}
                   >
-                    <span className="grid min-w-0">
+                    <CategoryIcon category={s.category} className="size-10" />
+                    <span className="grid min-w-0 flex-1">
                       <span className="truncate text-sm font-semibold">
                         {s.name}
                       </span>
-                      <span className="text-xs opacity-75">
+                      <span className="text-xs text-ink-soft">
                         {s.durationMinutes} min
                       </span>
                     </span>
-                    <span className="shrink-0 text-sm font-semibold">
+                    <span className="shrink-0 rounded-full bg-blush px-2.5 py-1 text-sm font-semibold text-rose-dark">
                       {formatPrice(s.price, "en")}
                     </span>
                   </button>
