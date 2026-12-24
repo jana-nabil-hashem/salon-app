@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { askConfirm, type ConfirmOptions } from "@/components/ui/confirm";
+import { Icon } from "@/components/ui/icons";
 import { CARD, ErrorNote, OUTLINE, PRIMARY, QUIET } from "@/components/ui/kit";
 import { Badge } from "@/components/ui/list-kit";
 import { formatDateTime, formatSalonTime } from "@/lib/format";
@@ -57,6 +58,28 @@ function GroupMembers({ booking }: { readonly booking: Booking }) {
   );
 }
 
+/**
+ * The number for a wa.me link: digits only, with the country code. A number
+ * saved without one is taken as Lebanese, without its leading 0.
+ */
+export function whatsAppNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (phone.trim().startsWith("+")) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
+  return `961${digits.replace(/^0+/, "")}`;
+}
+
+/** Opens WhatsApp with a first line about the booking, in her language. */
+function whatsAppLink(booking: Booking): string {
+  const { customer, snapshot } = booking;
+  const when = formatDateTime(booking.start);
+  const text =
+    customer.locale === "ar"
+      ? `مرحبا ${customer.name}، بخصوص حجزك (${snapshot.serviceName}) يوم ${when}.`
+      : `Hello ${customer.name}, about your ${snapshot.serviceName} booking on ${when}.`;
+  return `https://wa.me/${whatsAppNumber(customer.phone)}?text=${encodeURIComponent(text)}`;
+}
+
 /** A booking's details and the actions allowed for its status. */
 export function BookingDetails({ booking }: { readonly booking: Booking }) {
   const change = useChangeStatus();
@@ -76,6 +99,34 @@ export function BookingDetails({ booking }: { readonly booking: Booking }) {
   return (
     <div className="grid gap-4">
       {booking.group && <GroupMembers booking={booking} />}
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={whatsAppLink(booking)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#075E54] px-5 text-sm font-semibold text-white transition hover:bg-[#054a42]"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3.2 3.2Z" />
+            <path d="M9 9.2c0 2.8 2.4 5.6 5.6 5.8l1.2-1.3-1.8-1-1 .8a4.7 4.7 0 0 1-2.4-2.4l.8-1-1-1.8Z" />
+          </svg>
+          WhatsApp
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+        <a href={`tel:${customer.phone}`} className={`${QUIET} gap-2`}>
+          <Icon name="phone" size={16} />
+          Call
+        </a>
+      </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {[
           [
