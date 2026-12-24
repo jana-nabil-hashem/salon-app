@@ -33,7 +33,7 @@ function StaffFilters(props: {
   ].sort();
 
   return (
-    <div className="grid gap-3 md:col-span-4 md:grid-cols-2">
+    <>
       <label className={FIELD}>
         Stylist
         <select
@@ -66,7 +66,7 @@ function StaffFilters(props: {
           ))}
         </select>
       </label>
-    </div>
+    </>
   );
 }
 
@@ -90,6 +90,7 @@ export function BookingsPage() {
       },
       { replace: true },
     );
+  const staffFilters = !ownOnly && canOpen(session, "staff");
   const list = useAdminList("bookings", bookingSchema, {
     page: String(page),
     term,
@@ -108,7 +109,12 @@ export function BookingsPage() {
         </Link>
       </PageTitle>
       <div
-        className={`${CARD} grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end`}
+        className={`${CARD} grid gap-3 sm:grid-cols-2 sm:items-end ${
+          // Every filter on one row on a wide screen.
+          staffFilters
+            ? "xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]"
+            : "lg:grid-cols-[2fr_1fr_1fr_auto]"
+        }`}
       >
         <label className={FIELD}>
           Search name, phone or email
@@ -144,14 +150,7 @@ export function BookingsPage() {
             onChange={(e) => set("day", e.target.value)}
           />
         </label>
-        <button
-          type="button"
-          className={QUIET}
-          onClick={() => setParams({}, { replace: true })}
-        >
-          Clear
-        </button>
-        {!ownOnly && canOpen(session, "staff") && (
+        {staffFilters && (
           <StaffFilters
             staffId={staffId}
             role={role}
@@ -159,6 +158,13 @@ export function BookingsPage() {
             onRole={(value) => set("role", value)}
           />
         )}
+        <button
+          type="button"
+          className={QUIET}
+          onClick={() => setParams({}, { replace: true })}
+        >
+          Clear
+        </button>
       </div>
       {list.isPending ? (
         <Loading />
