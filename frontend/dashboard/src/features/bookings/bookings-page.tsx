@@ -1,10 +1,11 @@
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   CARD,
   ErrorNote,
   INPUT,
   Loading,
   PageTitle,
+  PRIMARY,
   QUIET,
 } from "@/components/ui/kit";
 import { Pager } from "@/components/ui/list-kit";
@@ -102,8 +103,11 @@ export function BookingsPage() {
 
   return (
     <div className="animate-rise grid gap-4">
-      {/* "New booking" is already in the top bar on every page. */}
-      <PageTitle title={ownOnly ? "My bookings" : "Bookings"} />
+      <PageTitle title={ownOnly ? "My bookings" : "Bookings"}>
+        <Link to="/bookings/new" className={PRIMARY}>
+          New booking
+        </Link>
+      </PageTitle>
       <div
         className={`${CARD} grid gap-3 sm:grid-cols-2 sm:items-end ${
           // Every filter on one row on a wide screen.
