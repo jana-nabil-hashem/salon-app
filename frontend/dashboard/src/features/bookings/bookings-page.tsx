@@ -93,6 +93,8 @@ export function BookingsPage() {
   const staffFilters = !ownOnly && canOpen(session, "staff");
   const list = useAdminList("bookings", bookingSchema, {
     page: String(page),
+    // Ten bookings a page, so the list stays short.
+    limit: "10",
     term,
     status,
     staffId: ownOnly ? "" : staffId,
