@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -69,15 +69,45 @@ function problems(form: typeof EMPTY): Partial<Record<Field, string>> {
   else if (name.length > 80) found.name = "The name can have up to 80 letters.";
   else if (!NAME.test(name))
     found.name = "Use letters only, without numbers or symbols.";
+  const full = fullPhone(form);
   if (!phone) found.phone = "Enter a phone number.";
-  else if (!/^\+?[0-9 ()-]+$/.test(phone))
-    found.phone = "Use numbers only, with + at the start for abroad.";
-  else if (digitCount(phone) < 7 || digitCount(phone) > 15)
-    found.phone = "A phone number has 7 to 15 digits, like 70 123 456.";
+  else if (!/^\+?[0-9 ()-]+$/.test(phone)) found.phone = "Use numbers only.";
+  else if (digitCount(phone) < 6 || digitCount(full) > 15)
+    found.phone = "Check the number: it looks too short or too long.";
   if (!email) found.email = "Enter an email address.";
   else if (!EMAIL.test(email) || email.length > 254)
     found.email = "Enter a full email address, like name@gmail.com.";
   return found;
+}
+
+/** Calling codes offered first; Lebanon is the default. */
+const COUNTRIES = [
+  ["LB", "Lebanon", "+961"],
+  ["SY", "Syria", "+963"],
+  ["JO", "Jordan", "+962"],
+  ["IQ", "Iraq", "+964"],
+  ["AE", "United Arab Emirates", "+971"],
+  ["SA", "Saudi Arabia", "+966"],
+  ["QA", "Qatar", "+974"],
+  ["KW", "Kuwait", "+965"],
+  ["EG", "Egypt", "+20"],
+  ["TR", "Turkey", "+90"],
+  ["CY", "Cyprus", "+357"],
+  ["FR", "France", "+33"],
+  ["DE", "Germany", "+49"],
+  ["GB", "United Kingdom", "+44"],
+  ["US", "USA or Canada", "+1"],
+  ["AU", "Australia", "+61"],
+] as const;
+
+/**
+ * The number as saved: the calling code, then the local number without
+ * its leading 0. A number typed with its own + code is kept as it is.
+ */
+function fullPhone(form: typeof EMPTY): string {
+  const local = form.phone.trim();
+  if (local.startsWith("+")) return local;
+  return `${form.countryCode} ${local.replace(/^0+/, "")}`;
 }
 
 /** Keeps digits (Arabic ones turned into 0-9), +, spaces, brackets and dashes. */
@@ -130,35 +160,41 @@ interface TextFieldProps {
   readonly ltr?: boolean;
   readonly onChange: (value: string) => void;
   readonly onBlur: () => void;
+  /** Shown joined to the start of the box, such as a calling code. */
+  readonly prefix?: ReactNode;
 }
 
 function TextField(props: TextFieldProps) {
   const errorId = `error-${props.field}`;
+  const inputId = `field-${props.field}`;
   return (
-    <label className={FIELD}>
-      <span>
+    <div className={FIELD}>
+      <label htmlFor={inputId}>
         {props.label}
         <Star />
-      </span>
-      <input
-        id={`field-${props.field}`}
-        type={props.type ?? "text"}
-        dir={props.ltr ? "ltr" : undefined}
-        inputMode={props.type === "tel" ? "tel" : undefined}
-        autoComplete="off"
-        aria-required="true"
-        aria-invalid={props.error ? true : undefined}
-        aria-describedby={props.error ? errorId : undefined}
-        placeholder={props.placeholder}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        onBlur={props.onBlur}
-        className={`${INPUT} font-normal placeholder:text-ink-soft/60 ${
-          props.error ? "border-red-700!" : ""
-        }`}
-      />
+      </label>
+      <div className="flex">
+        {props.prefix}
+        <input
+          id={inputId}
+          type={props.type ?? "text"}
+          dir={props.ltr ? "ltr" : undefined}
+          inputMode={props.type === "tel" ? "tel" : undefined}
+          autoComplete="off"
+          aria-required="true"
+          aria-invalid={props.error ? true : undefined}
+          aria-describedby={props.error ? errorId : undefined}
+          placeholder={props.placeholder}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          onBlur={props.onBlur}
+          className={`${INPUT} font-normal placeholder:text-ink-soft/60 ${
+            props.prefix ? "rounded-s-none" : ""
+          } ${props.error ? "border-red-700!" : ""}`}
+        />
+      </div>
       <FieldError id={errorId} message={props.error} />
-    </label>
+    </div>
   );
 }
 const EMPTY = {
@@ -168,6 +204,7 @@ const EMPTY = {
   start: "",
   name: "",
   phone: "",
+  countryCode: "+961",
   email: "",
 };
 
@@ -264,11 +301,11 @@ export function NewBookingPage() {
               target?.focus();
               return;
             }
-            const { day: _day, ...rest } = form;
+            const { day: _day, countryCode: _code, ...rest } = form;
             const booking = {
               ...rest,
               name: rest.name.trim(),
-              phone: rest.phone.trim(),
+              phone: fullPhone(form),
               email: rest.email.trim(),
             };
             create.mutate(booking, {
@@ -396,6 +433,20 @@ export function NewBookingPage() {
               error={shown("phone")}
               onChange={(value) => update({ phone: cleanPhone(value) })}
               onBlur={() => touch("phone")}
+              prefix={
+                <select
+                  aria-label="Country calling code"
+                  value={form.countryCode}
+                  onChange={(e) => update({ countryCode: e.target.value })}
+                  className="min-h-11 shrink-0 cursor-pointer rounded-s-xl border-2 border-e-0 border-sand bg-cream ps-3 pe-1 text-sm font-semibold text-rose-dark focus:border-rose-dark focus:outline-none"
+                >
+                  {COUNTRIES.map(([iso, name, code]) => (
+                    <option key={iso} value={code} title={name}>
+                      {iso} {code}
+                    </option>
+                  ))}
+                </select>
+              }
             />
             <TextField
               field="email"
@@ -425,7 +476,10 @@ export function NewBookingPage() {
           member={member?.name}
           day={day}
           start={form.start}
-          customer={form}
+          customer={{
+            ...form,
+            phone: form.phone.trim() ? fullPhone(form) : "",
+          }}
         />
       </div>
     </div>
