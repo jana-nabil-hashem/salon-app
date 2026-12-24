@@ -221,7 +221,7 @@ export function AccountsPage() {
           />
         </label>
         <label className={FIELD}>
-          Access
+          Role
           <select
             className={INPUT}
             value={form.kind}
