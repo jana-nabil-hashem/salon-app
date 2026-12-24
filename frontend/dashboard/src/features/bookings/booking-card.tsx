@@ -235,26 +235,51 @@ export function BookingCard({ booking }: { readonly booking: Booking }) {
   const { customer, snapshot, status } = booking;
 
   return (
-    <li className={CARD}>
+    <li
+      className={`${CARD} transition hover:shadow-md ${open ? "ring-2 ring-blush" : ""}`}
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 text-start"
+        className="group flex min-h-11 w-full items-center gap-3 text-start"
       >
-        <span className="min-w-0">
-          <span className="block font-semibold">
-            {formatDateTime(booking.start)}–{formatSalonTime(booking.end)}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block font-semibold">
+              {formatDateTime(booking.start)}–{formatSalonTime(booking.end)}
+            </span>
+            <span className="text-sm text-ink-soft">
+              {customer.name} · {snapshot.serviceName} · {snapshot.staffName}
+            </span>
           </span>
-          <span className="text-sm text-ink-soft">
-            {customer.name} · {snapshot.serviceName} · {snapshot.staffName}
+          <span className="flex flex-wrap gap-1.5">
+            {booking.group && (
+              <Badge>{`Group · ${booking.groupSize ?? 2} people`}</Badge>
+            )}
+            <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
           </span>
         </span>
-        <span className="flex flex-wrap gap-1.5">
-          {booking.group && (
-            <Badge>{`Group · ${booking.groupSize ?? 2} people`}</Badge>
-          )}
-          <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>
+        <span
+          aria-hidden="true"
+          className={`flex size-9 shrink-0 items-center justify-center rounded-full transition ${
+            open
+              ? "bg-rose-dark text-white"
+              : "bg-sand text-rose-dark group-hover:bg-blush"
+          }`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className={`size-5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </span>
       </button>
       {open && (
