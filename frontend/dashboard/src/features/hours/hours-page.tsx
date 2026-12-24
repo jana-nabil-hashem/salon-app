@@ -27,7 +27,6 @@ const settingsSchema = z.object({
 /** Salon facts the website can show as badges, with their labels. */
 const HIGHLIGHTS = [
   ["instant_confirmation", "Instant confirmation"],
-  ["women_only", "Women only"],
   ["parking", "Parking available"],
   ["wifi", "Free Wi-Fi"],
   ["card_payment", "Card payments"],

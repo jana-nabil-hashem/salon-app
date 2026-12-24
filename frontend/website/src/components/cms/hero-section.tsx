@@ -13,7 +13,6 @@ interface HeroProps {
 
 const KNOWN = new Set([
   "instant_confirmation",
-  "women_only",
   "parking",
   "wifi",
   "card_payment",
