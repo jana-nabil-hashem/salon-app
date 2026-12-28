@@ -35,19 +35,27 @@ in under a minute, and a dashboard where the salon runs its day.
 - Accounts with roles: the owner sees everything, a stylist only her own
   bookings.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/dashboard-calendar.png" alt="Dashboard calendar, week view"></td>
-    <td width="50%"><img src="docs/screenshots/dashboard-new-booking.png" alt="Dashboard form to add a booking"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/website-home-ar.png" alt="Website home page in Arabic, right to left"></td>
-    <td width="50%">
-      <img src="docs/screenshots/booking-services-mobile.png" alt="Choosing services on a phone" width="49%">
-      <img src="docs/screenshots/booking-stylist-mobile.png" alt="Choosing a stylist on a phone" width="49%">
-    </td>
-  </tr>
-</table>
+## Screenshots
+
+**Dashboard: the week calendar**
+
+![Dashboard calendar, week view](docs/screenshots/dashboard-calendar.png)
+
+**Dashboard: adding a walk-in or phone booking**
+
+![Dashboard form to add a booking](docs/screenshots/dashboard-new-booking.png)
+
+**Website in Arabic, right to left**
+
+![Website home page in Arabic](docs/screenshots/website-home-ar.png)
+
+**Booking on a phone: choose services, then a stylist**
+
+<p align="center">
+  <img src="docs/screenshots/booking-services-mobile.png" alt="Choosing services on a phone" width="300">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/booking-stylist-mobile.png" alt="Choosing a stylist on a phone" width="300">
+</p>
 
 ## How it is built
 
