@@ -11,6 +11,13 @@ import {
   testimonialListSchema,
 } from "@/shared/content";
 
+/**
+ * Part of the website cache key. Vercel keeps saved API answers across
+ * deployments; changing this value makes every page ask the API afresh,
+ * for example after refused answers were saved.
+ */
+export const CACHE_KEY = { "x-cache-version": "2" } as const;
+
 /** Thrown when the API could not answer, as opposed to "no such content". */
 export class ContentUnavailableError extends Error {}
 
@@ -29,6 +36,7 @@ async function read<T>(
   let response: Response;
   try {
     response = await fetch(`${config.apiUrl}/api/v1/${path}?lang=${locale}`, {
+      headers: CACHE_KEY,
       next: { revalidate: 30 },
       signal: AbortSignal.timeout(5000),
     });
