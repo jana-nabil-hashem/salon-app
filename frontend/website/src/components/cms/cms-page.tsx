@@ -12,7 +12,8 @@ export async function cmsMetadata(
 ): Promise<Metadata> {
   const [t, page] = await Promise.all([
     getTranslations({ locale }),
-    getPage(slug, locale),
+    // Without the API, the page still gets the general title and description.
+    getPage(slug, locale).catch(() => null),
   ]);
   const brand = t("common.brand");
   const fallback =
@@ -27,7 +28,11 @@ export async function cmsMetadata(
   });
 }
 
-/** The content of a published CMS page, or a friendly notice. */
+/**
+ * The content of a published CMS page, or a friendly notice when it does not
+ * exist. If the API cannot answer, getPage throws: a page being rebuilt then
+ * keeps its last good version, and a first visit shows the error page.
+ */
 export async function CmsPage({
   slug,
   locale,

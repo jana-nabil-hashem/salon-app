@@ -11,28 +11,45 @@ import {
   testimonialListSchema,
 } from "@/shared/content";
 
-/** Reads CMS content, refreshed every 30 seconds; null if unavailable. */
+/** Thrown when the API could not answer, as opposed to "no such content". */
+export class ContentUnavailableError extends Error {}
+
+/**
+ * Reads CMS content, refreshed every 30 seconds. Returns null when the content
+ * does not exist. When the API cannot answer (asleep, refused, timed out), it
+ * returns null too, unless `strict` is set: then it throws, so a page being
+ * rebuilt keeps its last good version instead of saving an error page.
+ */
 async function read<T>(
   path: string,
   locale: Locale,
   schema: z.ZodType<T>,
+  strict = false,
 ): Promise<T | null> {
+  let response: Response;
   try {
-    const response = await fetch(
-      `${config.apiUrl}/api/v1/${path}?lang=${locale}`,
-      { next: { revalidate: 30 }, signal: AbortSignal.timeout(5000) },
-    );
-    if (!response.ok) return null;
+    response = await fetch(`${config.apiUrl}/api/v1/${path}?lang=${locale}`, {
+      next: { revalidate: 30 },
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (error) {
+    if (strict) throw new ContentUnavailableError(path, { cause: error });
+    return null;
+  }
+  if (response.status === 404) return null;
+  try {
+    if (!response.ok) throw new Error(`API answered ${response.status}`);
     const body = z.object({ data: z.unknown() }).parse(await response.json());
     return schema.parse(body.data);
-  } catch {
+  } catch (error) {
     // The page shows a friendly message; the backend logs API errors.
+    if (strict) throw new ContentUnavailableError(path, { cause: error });
     return null;
   }
 }
 
 export const getPage = (slug: string, locale: Locale) =>
-  read(`pages/${slug}`, locale, pageSchema);
+  read(`pages/${slug}`, locale, pageSchema, true);
 
 export const getSite = (locale: Locale) => read("site", locale, siteSchema);
 
