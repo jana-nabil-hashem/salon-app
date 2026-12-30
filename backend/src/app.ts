@@ -82,11 +82,27 @@ export function createApp(
     express.json({ limit: "300kb" }),
     adminRouter(env, bookings),
   );
+  // Reading content gets a far larger allowance than sending data. The
+  // website server reads for every visitor, and behind the host's proxy it
+  // can share one address with crawlers; at 3000 it was refused and the
+  // website showed "This page cannot be loaded" even with the API awake.
+  const isRead = (req: { method: string }) =>
+    req.method === "GET" || req.method === "HEAD";
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      // The website server refreshes content for all visitors from one address.
+      limit: 30_000,
+      skip: (req) => !isRead(req),
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      message: { success: false, message: "too_many_requests" },
+    }),
+  );
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
       limit: 3000,
+      skip: isRead,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { success: false, message: "too_many_requests" },
